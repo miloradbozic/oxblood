@@ -1,0 +1,309 @@
+# Oxblood v0 — build log
+
+Running log of what was built and the judgment calls made. Newest at bottom.
+
+## Environment
+- Working dir: `/home/milorad/src/oxblood`, not a git repo.
+- Only Python 3.14.4 available (spec asked 3.11+). Risk: `librosa`'s `numba`
+  dependency often lags new Python releases. **Verified it installs and runs
+  on 3.14** — no fallback needed.
+- Created a venv at `.venv` and installed: numpy 2.5.0, scipy 1.18.0,
+  librosa 0.11.0, scenedetect 0.7, opencv-python-headless 5.0.0.
+- System `ffmpeg`/`ffprobe` present at /usr/bin.
+
+### Asset facts (measured, not assumed)
+- `Easy__Easy.mp3`: mp3, 48kHz stereo, duration **202.92s** (spec said 3:36 ≈
+  216s; the actual file is ~3:23 — used the measured value everywhere).
+  Also carries an embedded mjpeg cover-art stream (harmless).
+- `mansfallwinter.mp4`: h264, **640x360, 25 fps**, ~911s (~15.2 min), has an
+  aac audio track (ignored — we mux the song instead).
+
+### Judgment calls
+- **Stage 1 (Ingest) skipped**: the source video is already local as
+  `mansfallwinter.mp4`, so no `yt-dlp` download is needed. Removes a moving
+  part. Kept the rest of the pipeline exactly as specced.
+- Used `opencv-python-headless` (no GUI libs) since this is a CLI/headless
+  box — same cv2 API, avoids missing-libGL issues.
+
+## Stage 2 — Audio analysis (analyze_audio.py) ✅
+- Output `audio_analysis.json`: tempo, 393 beat times, per-beat normalised
+  energy, 37 rough sections (high/low energy runs), plus downsampled RMS &
+  onset curves for inspection.
+- Detected tempo **117.45 BPM** — matches spec's 117.5. Beat period 0.511s.
+- **Judgment call / spec reconciliation**: my beat grid starts ~3.3s, but the
+  spec's example grid starts ~11.77s. Cause: my `Easy__Easy.mp3` is 202.9s
+  while the spec author's file was 216s (3:36) — same song, differently
+  trimmed, so absolute beat phase shifts even though tempo is identical. So the
+  spec's absolute timestamps are not a valid check for THIS file.
+- Instead verified phase the right way: mean onset strength ON beats (7.48) vs
+  OFF beats (5.26) = **1.42x**, and the optimal phase shift within +/-half a
+  beat is **0.000s**. Beats sit on the music. Detection trusted.
+
+## Stage 3 — Video analysis (analyze_video.py) ✅
+- Scene detection: **179 shots** (ContentDetector thr=27, min_scene_len=12
+  frames). Within the spec's expected 150-400. Cached to scene_cache.json.
+- Per-shot features via OpenCV on sampled frames: motion (mean Farneback
+  optical-flow magnitude over 4 frame-pairs, computed at 320px for speed),
+  brightness, dominant_color (k-means k=3), face_count, plus a library-
+  normalised motion_norm 0..1. Output shot_library.json. ~57s total.
+- **Judgment call — face detector**: OpenCV 5.0 removed the legacy Haar
+  `CascadeClassifier` and bundles no cascade XML. Spec allows "Haar cascade or
+  similar", so used OpenCV 5's supported **YuNet** DNN detector
+  (face_yunet.onnx, 232KB, fetched once & cached). Result: 98/179 shots have
+  >=1 face — plausible for a menswear film.
+- **Judgment call — degenerate tail**: shot #178 is 141s of near-black end
+  credits (brightness 0.01, color [0,0,0]). Flagged to be excluded from the
+  sequencer's candidate pool (brightness < 0.04) so the edit never cuts to
+  black. Motion is skewed low (median motion_norm ~0.24) as expected for a
+  slow cinematic film; upper deciles supply the high-motion shots.
+- Fill pools healthy: 124 shots >=2.1s, 50 >=4.1s, 16 >=8.2s.
+
+## Stage 4 — Sequencer (sequence.py) ✅
+- Output edl.json: **70 cuts**, 9 with 2x "fast" effect, 45 distinct shots.
+- Cut density: 1 bar (4 beats, ~2.04s) per shot in high-energy sections,
+  2 bars (~4.08s) elsewhere. Shot pick = weighted-random by Gaussian match of
+  motion_norm to the slot's target energy (sigma 0.28), excluding near-black
+  shots and the last 8 picks. In-point randomised within the chosen shot.
+- Intro (0 -> first beat) and outro (last beat -> song end) pad slots so the
+  timeline spans the song exactly (0 -> 202.92s) for clean audio muxing.
+- Deterministic via --seed (default 0) so runs are reproducible/inspectable.
+- **Validated**: all interior cut boundaries land exactly on beats (0 off-beat);
+  all source in/out ranges inside their shot; source_len/speed == slot duration
+  for every slot; fast effect only in high sections; 0 back-to-back repeats.
+- **Judgment call**: cut density keys off the section label of the slot's FIRST
+  beat (per spec's "use sections"); at a few section boundaries the slot's mean
+  energy can differ from that first-beat label. Harmless for v0; soft motion
+  matching absorbs it.
+## Stage 5 — Renderer (render.py) ✅
+- Reads edl.json; per slot trims the source and re-encodes to uniform params
+  (640x360 / 25fps / yuv420p / h264) so segments stream-concat cleanly; "fast"
+  slots sped via setpts; then muxes the original song as AAC audio.
+- **Zero-drift trick**: each clip's frame count = round(timeline_end*fps) -
+  round(prev_end*fps), snapping every cut to the global frame grid so beat
+  alignment never accumulates rounding error over 70 cuts.
+- Fixed a self-inspection bug: this ffmpeg build rejects the ffprobe `np=1`
+  shorthand; switched to `noprint_wrappers=1:nokey=1`.
+- Output **out.mp4**: 25.6 MB, **202.920s** (== song), h264 640x360 @25fps,
+  5072 frames, AAC 48kHz stereo. Render ~27s.
+
+## End-to-end verification ✅
+- Added `oxblood.py` single-command orchestrator (`--song --video --out
+  [--seed --force]`) chaining all stages; whole pipeline runs from one command.
+- **Cut-on-beat proof**: ran scene detection on the *rendered* out.mp4 and
+  compared detected cuts to the beat grid. 66 cuts detected; nearest-beat
+  distance median **0.011s**, mean 0.013s; **65/66 within a single frame
+  (0.040s) of a beat**. The lone 0.198s outlier is a false-positive mid-shot
+  detection, not an edit. (A few intended low-contrast cuts between similar
+  shots aren't flagged by the detector, but they are present in the file.)
+- **Visual check**: tiled 12 frames sampled just after cuts across the whole
+  timeline — all real, well-exposed, varied LV FW21 footage (runway, marble
+  sets, mountain vista, distinct looks); no black/broken frames.
+
+## Result
+`out.mp4` plays correctly and is provably cut on the beat (cuts within ~1 frame
+of musical beats), muxed to the full song. v0 goal met.
+
+## v1 — effects library (effects.py, +sequence.py, +render.py) ✅
+Added a real effects layer on top of the beat-cut engine. EDL now carries two
+independent per-cut fields: `effect` (motion/structural) and `grade` (colour).
+
+**Effects** (ffmpeg filter per effect in effects.py):
+- `fast` 2x (setpts), `slow` 0.5x, `reverse` (backward), `zoom_in` (animated
+  punch-in via zoompan on a 2x-upscaled source), `flash` (0.12s fade-from-white
+  beat accent), `stutter` (loop a half-slot snippet), plus plain `cut`.
+
+**Grades**: `punch` (contrast+sat), `bw`, `warm`, `cool`, `sepia`, `none`.
+
+**Sequencer** now assigns them musically: high-energy sections favour
+fast/stutter/zoom/reverse + punch; low-energy favour slow/bw/cool/sepia; the
+first cut of a high-energy section gets a flash/zoom accent; no same effect
+twice in a row; falls back to a plain cut if no shot is long enough for the
+effect (e.g. fast needs 2x source).
+
+**Robustness decisions:**
+- SOURCE_FACTOR: each effect declares how much source a slot needs (fast 2x,
+  slow 0.5x, stutter 0.6x) so the sequencer picks a long-enough shot and sets
+  the in/out points; validated source ranges stay within shots for all 70 cuts.
+- **Exact-frame guarantee across all effects**: every filter chain ends with
+  `tpad=stop=6:stop_mode=clone` and the renderer caps with `-frames:v N`. tpad
+  tops up any 1-frame rounding shortfall (only possible on buffered effects) by
+  cloning the last frame; -frames:v caps to exactly N. Unbounded effects never
+  hit EOF before the cap, so tpad is a no-op for them. Result: every segment is
+  exactly N frames → cuts stay locked to the beat with zero drift.
+- **Buffering guard**: `reverse`/`stutter` buffer input, so their ffmpeg input
+  is length-bounded with `-t` (via effects.BOUNDED) — otherwise reverse would
+  buffer the entire remaining film into RAM. Non-buffering effects keep the
+  unbounded-input + frame-cap approach from v0.
+
+**Verification:**
+- Isolation test: all 7 effects x grades render without error and produce
+  EXACTLY the target 51 frames; flash frame-0 brightness 255 (fires), zoom
+  framing changes across the clip, grades visibly distinct (bw grayscale,
+  sepia gold, punch saturated).
+- Full render out.mp4: 202.920s, 5072 frames (identical to v0 — exactness held
+  across every effect). 70 cuts: cut 25, zoom_in 12, reverse 12, slow 9,
+  fast 7, stutter 4, flash 1; grades none 32, punch 17, bw 7, cool 6, sepia 5,
+  warm 3.
+- On-beat proof on the rendered file: **68/69 intended edits realised within 1
+  frame** of their beat; 71/73 detected changes sit on a beat (the 2 off-beat
+  detections are flash/stutter internal jumps, not edits). Effects did NOT
+  break beat alignment.
+
+## v1 result
+`out.mp4` is cut on the beat AND now carries a musically-driven mix of speed
+ramps, reverses, zoom punch-ins, stutters, a white-flash drop accent, and
+colour grades — all reproducible via `python oxblood.py` (seed-controlled) and
+hand-editable through edl.json's `effect`/`grade` fields.
+
+## v2 — modes: Cover Story (mode layer over effects.py + sequence.py) ✅
+Turned the single house style into a swappable **mode** system: the effect /
+grade / caption *policy* is per-mode; the beat-walk, shot picking and frame-
+exact render are shared. `--mode {needle_drop,cover_story}` on sequence.py and
+oxblood.py; default `needle_drop` == the old v1 behaviour (unchanged).
+
+**Cover Story** (fashion-editorial mode):
+- New effect `freeze` — grabs one source frame and holds it for the whole slot
+  (`loop=loop=-1:size=1:start=0`, bounded input; frame-exact via the existing
+  tpad + `-frames:v N` guard). SOURCE_FACTOR 0.1, added to BOUNDED.
+- New grades `mono` (high-contrast B&W) and `bleach` (cold bleach-bypass).
+- Editorial captions: bundled **Playfair Display** (assets/PlayfairDisplay.ttf,
+  shipped, not a system-font dep) drawn via `drawtext` — an intro "COVER STORY"
+  title card, an "N°NN" hero look-number on each high-section start (always a
+  freeze), and a "FIN" sign-off. Alpha fade-in. New optional EDL field `text`.
+- Policy `_choose_cover`: no fast/stutter/zoom — only cut/slow/freeze + mono/
+  bleach; section starts are hero freezes. Deliberately calm.
+
+**Verification:**
+- Isolation: freeze+caption+mono, slow+bleach, cut+mono, intro title card all
+  render frame-exact (50/50, 82/82, 100/100, 82/82); the alpha-fade drawtext
+  expr (commas inside single quotes) parses; `°` + Playfair oldstyle numerals
+  render.
+- Full render out_cover.mp4: 202.920s (== song), 640x360@25, 5069 frames, AAC;
+  70 cuts (freeze 23, cut 31, slow 16), grades mono 44 / bleach 26, 10 captions.
+  Beat alignment preserved by construction (timeline math + frame-grid snap
+  untouched; every segment frame-exact). Contact sheet across the timeline: one
+  coherent B&W/bleach editorial world, captions land, no black/broken frames.
+
+**Deferred (dream-tier) for Cover Story:** true single-accent colour (keep one
+hue), matched-cut on motion *direction* (needs analyze_video.py work), film-burn
+xfade between sections, `minterpolate` buttery slow-mo. Next signature mode:
+**Red Room** (Lynch).
+
+## v2.1 — flicker effects (effects.py) ✅
+Reverse-engineered a user-supplied "light switching off" reference clip
+(measured per-frame YAVG: it dims to ~0.4x — a DIMMING, not a cut to black — on
+an irregular hand-switched rhythm) and added two effects:
+- `flicker`      — beat-locked strobe: dark 2 of every 6 frames, in phase with
+  the slot's downbeat.
+- `flicker_wild` — irregular, reproducible-but-uneven dark bursts (seeded by
+  the segment frame count) = a faulty-light / Lynch feel.
+Both toggle a full-frame `drawbox=color=black@0.62` via a timeline `enable` expr
+(regular `mod` vs a generated union of `between()` ranges). SOURCE_FACTOR 1.0,
+not bounded. Verified on source footage: output brightness oscillates ~170<->73
+(ratio 0.43, matching the reference's dim-not-black character).
+**Placement: manual for now** — not auto-inserted by the sequencer. To use, set
+an EDL entry's `"effect"` to `"flicker"` or `"flicker_wild"` (source_factor is
+1.0, so no in/out changes needed). Earmarked as the signature move for the
+future Red Room (Lynch) mode.
+
+## v2.2 — `wobble` effect (effects.py) ✅
+Reverse-engineered a second reference (a screen-capped B&W rap video): measured
+SATAVG ~0.05 (pure greyscale), YMIN~12 / YMAX~220 (crushed blacks, blown
+highlights, dark low-key), plus heavy slow-shutter motion smear. Packaged the
+whole "3am noir" look as ONE self-contained effect `wobble`:
+`tmix=frames=5` (woozy motion trails) + `hue=s=0` + a hard S-curve
+(`curves=all='0/0 0.30/0.07 0.72/0.97 1/1'`). Ignores the `grade` field.
+SOURCE_FACTOR 1.0, not bounded (tmix is a sliding window; frame-exact under the
+`-frames:v` cap — verified 90/90). On source footage: SATAVG 0.00, YMIN 7 /
+YMAX 246 — matches the reference's greyscale + crush. **Placement: manual** (set
+an EDL entry's `effect` to `wobble`). Dials: smear = tmix `frames`; darkness =
+the curve. A natural building block for the future Red Room / a Noir mode.
+
+## v2.3 — `wobble` mode + variants (effects.py + sequence.py) ✅
+Parameterised the wobble effect into three variants (WOBBLE dict): `wobble_soft`
+(tmix 3, gentle curve), `wobble` (5), `wobble_heavy` (8, darker crush) — more
+tmix frames = more smear, a harder curve = moodier/darker. Added a whole-video
+`wobble` MODE (sequencer `_choose_wobble`): every slot gets a wobble variant
+chosen by section energy (high -> heavy/medium, low -> soft/medium, bookends ->
+soft) so the noir look breathes with the music instead of one flat setting.
+`--mode wobble` on sequence.py / oxblood.py. Render out_wobble.mp4: 202.920s,
+5072 frames (still beat-locked), variants wobble 32 / heavy 21 / soft 17.
+
+## v2.4 — water-distortion family: ripple / liquid / shatter (effects.py + render.py) ✅
+Reverse-engineered a "water drops shattering the image" reference into a
+displacement-WARP family (not a blur). Three named variants:
+- `ripple`  — clean traveling-wave ripple (two `geq` sine displacement maps).
+- `liquid`  — soft organic refraction (two animated `perlin` maps, contrast 0.8).
+- `shatter` — heavy liquid break-up (perlin, contrast 1.3).
+All feed ffmpeg `displace=edge=mirror` (map grey 128 = no shift). Because they
+need extra generated map inputs, effects.py gained `is_complex()` +
+`complex_filtergraph()`, and render.py routes complex effects through
+`-filter_complex ... -map [out]` (plain `-vf` for the rest). Same
+format/fps/tpad + `-frames:v N` tail keeps them frame-exact (verified 75/75
+each). SOURCE_FACTOR 1.0, not bounded. **Placement: manual** (set an EDL entry's
+`effect`). Perlin is heavier: a full 70-cut render with 6 water hits ~47s (vs
+~20s). Calibration: raw perlin luma swings ~78..182; `eq=contrast` sets the
+displacement amplitude.
+
+## v2.5 — avant-garde effect batch (effects.py + render.py) ✅
+Six new aesthetic looks, all frame-exact, hand-placeable:
+- `echo`    — luminous ghost trails (`lagfun=decay=0.95`; shows on motion).
+- `prism`   — chromatic-aberration colour split (`rgbashift=rh=-8:bh=8`).
+- `thermal` — false-colour heat map (`pseudocolor=preset=magma`); self-coloured.
+- `neon`    — glowing cyan wireframe: `edgedetect=mode=wires` -> `lutrgb=r=0` ->
+  `gblur` (edges on black); self-coloured.
+- `mirror`  — 4-fold kaleidoscope (crop/hflip/hstack + crop/vflip/vstack); complex.
+- `bloom`   — dreamy glow: screen-blend blurred highlights over base; complex.
+`echo/prism/thermal/neon` are simple -vf; `mirror/bloom` use the complex path.
+Added a NO_GRADE set (thermal/neon + the wobble family) so self-coloured effects
+ignore the `grade` field.
+**Bug found & fixed:** ffmpeg `blend` on packed `rgb24` corrupts channels (bloom
+rendered magenta); converting to planar `gbrp` before `blend` fixes it. Verified
+all six render 50/50 frames; showcase montage built on shot #72.
+
+## v3.0 — real resolution + fast preview window (render.py, effects.py, oxblood.py) ✅
+Two tool-quality upgrades (not effects):
+- **Render at source resolution.** render.py no longer hardcodes 640x360 — it
+  probes the source (`probe_dims`) and renders at its W×H; `--height N` overrides
+  (width follows aspect, snapped even). effects.py pixel-params now scale with a
+  factor s=h/REF_H (360): rgbashift shift, sine ripple amp+wavelength, perlin
+  amplitude (contrast*s) & feature size (xscale/s), bloom/neon gblur sigma, and
+  the Playfair caption font/offset — so a look is identical at any res. Re-fetched
+  the LV film at 1080p via `yt-dlp -f 137` (video-only, 176MB, same 25fps,
+  duration 911.36s ≈ the 360p's 911.41s), so the existing shot_library/edl stay
+  valid unchanged; just render from mansfallwinter_1080.mp4 at 1920x1080.
+- **Fast preview window.** `render.py --window START END` renders only the slots
+  overlapping that range and muxes the song seeked to the window start (`-ss`),
+  keeping beat sync; prev_end_frame is seeded to the window's first-slot grid
+  frame so cuts stay frame-exact. `--height`/`--window` also on oxblood.py. A 35s
+  1080p preview renders in ~20s vs a full-song 1080p render (~3+ min).
+Verified: 360p-vs-1080p crop shows a clear sharpness win; liquid/wobble render
+correctly at 1080p; preview_1080.mp4 = 1920x1080, 36s, in-sync audio.
+
+## v3.1 — smarter "brain": musical structure detection (analyze_audio.py + sequence.py) ✅
+Replaced the noisy binary high/low energy-run sections (37 flip-floppy segments)
+with real STRUCTURE detection driving the edit:
+- analyze_audio.py `detect_structure()`: beat-synchronous MFCC (timbre) + chroma
+  (harmony) feature matrix -> `librosa.segment.agglomerative` into ~k=dur/16
+  segments (boundaries land on beats). Each segment labelled by RELATIVE energy
+  (low/mid/high); the hottest sustained part(s) -> `drop`; a mid/high segment
+  ramping up into a drop -> `build`. On "Easy, Easy": 12 clean segments — intro,
+  main hook (drop 16-60s), verses, breakdowns (incl. near-silent breaks E~0.00),
+  a build 176-184s, and the finale drop 184-203s.
+- sequence.py drives cut DENSITY off structure via `cut_step()`: drop=every 2
+  beats (rapid), high=4, mid=6, low=8; a `build` accelerates cuts 8->2 beats into
+  the drop. `bucket()` maps rich labels back onto the modes' high/low effect
+  policies; a drop's first cut gets a guaranteed hit (needle=flash+punch,
+  wobble=heavy, cover=hero freeze). Result: 120 cuts, density ~0.9/s on drops vs
+  ~0.3/s in breakdowns (3x), timeline still gap-free & beat-exact (verified).
+QA: a cv2 song-structure map (segment bands + energy curve + cut ticks — ticks
+visibly bunch on the drops) renders from audio_analysis.json + edl.json.
+
+## v3.2 — colour-preserving wobble (effects.py + sequence.py) ✅
+The wobble family now has colour-keeping twins next to the B&W noir ones:
+`wobble_color` / `_soft` / `_heavy` — same tmix motion smear, but instead of
+`hue=s=0` + crush they keep the footage's colour with a light saturation/contrast
+nudge (tmix averaging desaturates a touch, so nudge it back). WOBBLE dict values
+are now (frames, look-filter chain). New `--mode wobble_color` (sequence.py
+`_choose_wobble` gained a `color` flag; the drop-hit uses wobble_color_heavy).
+Delivered a full-song wobble_color render at 720p (structure-aware, 120 cuts).
