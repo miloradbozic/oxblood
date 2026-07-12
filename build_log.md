@@ -307,3 +307,17 @@ nudge (tmix averaging desaturates a touch, so nudge it back). WOBBLE dict values
 are now (frames, look-filter chain). New `--mode wobble_color` (sequence.py
 `_choose_wobble` gained a `color` flag; the drop-hit uses wobble_color_heavy).
 Delivered a full-song wobble_color render at 720p (structure-aware, 120 cuts).
+
+## v3.3 — `auto` mode + freeze cap (sequence.py) ✅
+- `--mode auto`: intelligent full-palette policy (`_choose_auto`) — hot sections
+  draw from the punchy pool (fast/zoom/stutter/prism/reverse/echo/mirror/flash/
+  thermal + punch grades), calm sections from the dreamy pool (slow/freeze/bloom/
+  liquid/echo/wobble_color/ripple + desaturated grades), intro/outro soft
+  bookends; drop-start gets a flash/mirror/zoom hit. Verified on a NEW song
+  (cuti2.mp3, 136 BPM, auto-detected build 28-70s + main drop 70-168s): cut
+  density 0.3/s intro -> 0.5/s build -> 1.16/s drop; 164 cuts, whole palette
+  spread sensibly.
+- **User feedback fix — freeze cap:** a freeze held >2.2s reads as "video
+  stopped" and breaks flow (was holding 3.5s on 8-beat low slots). Central rule
+  in sequence(): freeze on a slot longer than MAX_FREEZE_SEC (2.2s) swaps to
+  `slow` — equally calm but the image keeps moving. Applies to all modes.

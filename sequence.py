@@ -39,6 +39,7 @@ MIN_BRIGHT = 0.04     # exclude essentially-black shots (e.g. end credits)
 SIGMA = 0.28          # softness of motion<->energy matching
 
 HOT = ("high", "drop")
+MAX_FREEZE_SEC = 2.2  # a freeze held longer than this reads as "video stopped"
 
 
 def cut_step(label):
@@ -265,6 +266,11 @@ def sequence(audio, video, seed=0, mode="needle_drop"):
                 effect = "wobble_color_heavy" if mode == "wobble_color" else "wobble_heavy"
                 grade = "none"
             # cover_story already lands a hero freeze on section starts
+
+        # a long freeze is a still image, which breaks the flow — on long slots
+        # swap it for slow-mo (equally calm, but the image keeps moving)
+        if effect == "freeze" and D > MAX_FREEZE_SEC:
+            effect = "slow"
 
         # Cover Story editorial captions: title card, hero look-numbers, sign-off
         text = None
