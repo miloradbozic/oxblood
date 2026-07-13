@@ -393,3 +393,25 @@ Core-loop step 4: compiles a TREATMENT into edl.json (render.py's format).
   (climax resolved to a `place` shot on composition alone); (2) dedup the
   confident-hold vs pre-drop-hold overlap when they fall in the same section.
 Next spec pieces (unbuilt): the Ledger/pins control layer + prompt->Treatment.
+
+## reinvention branch — Pillar 2: control layer (steer.py + compile_treatment.py) ✅
+The owner-control half of the spec: a LEDGER of overrides the compiler honours,
+so fixes survive every re-render (Pillar 2).
+- **steer.py** records interventions: pins (content/moment), bans (shot/effect),
+  and a bounded prompt vocabulary that compiles NL → Treatment amendments
+  (effect budget, grade, texture families, climax bucket). Unrecognized prompts
+  print the vocabulary (spec F2). A pin snapshots the full resolved cut from the
+  current EDL, so a lock is a true freeze, not a re-derive.
+- **compile_treatment.py --ledger** applies amendments to the Treatment, enforces
+  bans as hard constraints, overrides pinned slots. Precedence: pins > amendments
+  > Treatment > rulebook. Every affected cut's provenance `why` cites the pin.
+- **Determinism fix (load-bearing):** resolve each slot's cut BEFORE applying a
+  pin, and don't reserve a pinned shot — so a pin/prompt never perturbs the RNG
+  stream of any other cut.
+- **Survival guarantee demonstrated (spec S5):** one prompt ("climax should be a
+  performance shot") changed exactly **1/124** cuts (climax #167→#34); a
+  moment-locked cut stayed byte-identical vs baseline AND survived a full restyle
+  ("switch to smear and glitch") that re-dressed 112/124 cuts.
+Refinements left: fill isn't fully stable under shot reservation (greedy
+recent-list cascade); pin-by-timeline breaks if cut density changes; scopes
+beyond `video` (the `always`-scope Taste Profile) not yet wired.

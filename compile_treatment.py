@@ -18,12 +18,14 @@ frame-grid snapping keeps it exact. Deterministic given --seed.
 """
 import argparse
 import json
+import os
 import random
 import sys
 
 import numpy as np
 
 import effects
+from treatment import FAMILIES
 
 RECENT_N = 8            # don't reuse a shot within this many picks
 SIGMA = 0.30           # softness of motion<->energy matching
@@ -60,7 +62,7 @@ def pick_inpoint(shot, need_len, rng, land_peak=False):
 
 
 class Compiler:
-    def __init__(self, treatment, audio, footage, seed=0):
+    def __init__(self, treatment, audio, footage, seed=0, ledger=None):
         self.T = treatment
         self.rng = random.Random(seed)
         self.beats = audio["beat_times"]
@@ -85,6 +87,48 @@ class Compiler:
                                         treatment["bookend"]["close_shot"]])
         if treatment["motif"]:
             self.reserved_shots.update(treatment["motif"]["shots"])
+
+        # --- Pillar 2: apply the ledger (precedence: pins > amendments > T) ---
+        self.banned_shots, self.banned_effects, self.pins = set(), set(), []
+        self._apply_ledger(ledger or {"entries": []})
+
+    def _apply_ledger(self, ledger):
+        for e in ledger.get("entries", []):
+            op = e["op"]
+            if op["type"] == "pin":
+                self.pins.append(op)   # a pin fixes a MOMENT, not the shot everywhere
+            elif op["type"] == "ban":
+                if "shot" in op:
+                    self.banned_shots.add(op["shot"])
+                if "effect" in op:
+                    self.banned_effects.add(op["effect"])
+            elif op["type"] == "amend":
+                self._amend(op)
+
+    def _amend(self, op):
+        f = op["field"]
+        if f == "effect_budget":
+            for s in self.tsec:
+                if op["labels"] is None or s["label"] in op["labels"]:
+                    s["effect_budget"] = round(s["effect_budget"] * op["factor"], 3)
+        elif f == "grade":
+            for s in self.tsec:
+                if op["labels"] is None or s["label"] in op["labels"]:
+                    s["grade"] = op["grade"]
+        elif f == "texture_families":
+            self.T["texture_families"] = op["value"]
+            self.T["family_vocabulary"] = {x: FAMILIES[x] for x in op["value"]}
+            self.vocab = flatten_families(self.T)
+        elif f == "climax_bucket":
+            heroes = [s for s in self.shots.values() if s.get("is_hero")]
+            pool = [h for h in heroes if h["bucket"] == op["value"]] or heroes
+            best = max(pool, key=lambda h: h["hero_index"])
+            for d in self.T["heroes"]["detonations"]:
+                if d.get("role") == "climax" or d["shot"] == self.T["heroes"]["climax_hero"]:
+                    d.update(shot=best["index"], bucket=best["bucket"],
+                             hero_index=best["hero_index"])
+            self.T["heroes"]["climax_hero"] = best["index"]
+            self.reserved_shots.add(best["index"])
 
     # ---- slot grid -----------------------------------------------------------
 
@@ -171,10 +215,12 @@ class Compiler:
         pool = [s for s in self.usable
                 if s["duration"] >= need_len
                 and s["index"] not in self.recent
-                and s["index"] not in self.reserved_shots]
+                and s["index"] not in self.reserved_shots
+                and s["index"] not in self.banned_shots]
         if not pool:
             pool = [s for s in self.usable if s["duration"] >= need_len
-                    and s["index"] not in self.reserved_shots]
+                    and s["index"] not in self.reserved_shots
+                    and s["index"] not in self.banned_shots]
         if not pool:
             return None
         in_bucket = [s for s in pool if s["bucket"] == want_bucket]
@@ -253,8 +299,9 @@ class Compiler:
                 # ---- fill ----
                 bucket = self.sample_bucket(si)
                 budget = self.tsec[si]["effect_budget"] if 0 <= si < len(self.tsec) else 0.15
-                if self.rng.random() < budget and self.vocab:
-                    effect = self.rng.choice(self.vocab)
+                vocab = [e for e in self.vocab if e not in self.banned_effects]
+                if self.rng.random() < budget and vocab:
+                    effect = self.rng.choice(vocab)
                 need = D * effects.source_factor(effect)
                 shot = self.pick_fill_shot(sl["energy"], need, bucket)
                 if shot is None:
@@ -267,12 +314,35 @@ class Compiler:
                 why = (f"fill · {bucket} shot, motion~E · grade '{grade}' from arc (P20/P21)"
                        + (f" · {effect} from {fam} family (P22)" if effect != "cut" else ""))
 
-            # ---- resolve source range + effect fallback for short shots ----
+            # ---- resolve the cut normally FIRST — keeps the RNG stream identical
+            #      whether or not a pin overrides this slot, so a pin never
+            #      perturbs any other cut ----
             need = D * effects.source_factor(effect)
             if shot["duration"] < need:
                 effect, need = "cut", D
             need = min(need, shot["duration"])
             in_pt = pick_inpoint(shot, need, self.rng, land_peak=land_peak)
+
+            # ---- Pillar 2: a pin overrides the resolved cut (precedence) ----
+            for pin in self.pins:
+                if abs(pin["at"] - sl["t0"]) < 0.30:
+                    snap = pin.get("cut", {})
+                    shot = self.shots[pin["shot"]]
+                    if snap:                       # frozen verbatim from a snapshot
+                        effect = snap["effect"]
+                        in_pt = snap["start_in_source"]
+                        need = snap["end_in_source"] - snap["start_in_source"]
+                        if pin["pin"] == "moment":
+                            grade = snap["grade"]
+                    else:
+                        effect = pin.get("effect", "cut")
+                        if pin["pin"] == "moment":
+                            grade = pin.get("grade", grade)
+                    why = ("MOMENT-LOCK (you) — frozen verbatim; survives every re-render"
+                           if pin["pin"] == "moment"
+                           else "content pin (you) — shot+effect held, grade follows the arc")
+                    break
+
             speed = {"fast": 2.0, "slow": 0.5}.get(effect, 1.0)
 
             edl.append({
@@ -311,15 +381,23 @@ def main():
     ap.add_argument("--audio", default="audio_analysis.json")
     ap.add_argument("--footage", default="footage_model.json")
     ap.add_argument("--out", default="edl.json")
+    ap.add_argument("--ledger", default=None, help="owner overrides (Pillar 2)")
     ap.add_argument("--seed", type=int, default=0)
     args = ap.parse_args()
 
     T = json.load(open(args.treatment))
     audio = json.load(open(args.audio))
     footage = json.load(open(args.footage))
+    ledger = (json.load(open(args.ledger))
+              if args.ledger and os.path.exists(args.ledger) else None)
 
-    comp = Compiler(T, audio, footage, seed=args.seed)
+    comp = Compiler(T, audio, footage, seed=args.seed, ledger=ledger)
     edl = comp.run()
+    if ledger:
+        n_amend = sum(1 for e in ledger["entries"] if e["op"]["type"] == "amend")
+        print(f"[compile] ledger: {len(comp.pins)} pin(s), "
+              f"{len(comp.banned_shots)} banned shot(s), "
+              f"{len(comp.banned_effects)} banned effect(s), {n_amend} amendment(s)")
 
     fx = {}
     for e in edl:
