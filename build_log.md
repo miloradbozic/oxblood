@@ -369,3 +369,27 @@ Outputs treatment.json (compiler input, gitignored) + TREATMENT.md (the
 owner-editable contract). Deterministic via --seed. Known refinement for the
 compiler: weight content bucket into detonation suitability (the climax hero
 resolved to a `place` shot on composition alone). Next: compile_treatment.py.
+
+## reinvention branch — Treatment compiler + end-to-end loop (compile_treatment.py) ✅
+Core-loop step 4: compiles a TREATMENT into edl.json (render.py's format).
+- Builds the beat-locked slot grid from each section's cut density (P8),
+  reserving structural moments first: pre-drop holds (P10), the confident hold
+  (P31), hero detonations landed on the shot's motion peak (P9/P11), bookend
+  open/close (P27), motif recurrences (P25/P28); then fills the rest by the
+  section's content-bucket ratio (P4) and energy, grading every cut with the
+  section's arc colour (P20/P21) and spending effects only from the Treatment's
+  texture families within the section budget (P22/P29). Every cut carries a
+  provenance `why` (R1).
+- On the test pair: 124 cuts, effects only from {bloom, speed_ramp} (bloom/flash/
+  fast/slow/zoom — zero out-of-family), timeline contiguous & beat-aligned
+  (max_gap 0), 5 detonations + climax hero #167 on the final drop, pre-drop hold
+  into it, bookend #10/#175.
+- **End-to-end proven:** treatment.py -> compile_treatment.py -> render.py on the
+  1080p master (720p out_treatment.mp4, 202.92s, 5072 frames). Verification
+  frames confirm the plan materialised: open/close are the same arched-doorway
+  composition (P27), heroes detonate on the drops, climax hero opens the final
+  drop, calm hold precedes it.
+- **v2 refinements noted:** (1) weight content bucket into detonation suitability
+  (climax resolved to a `place` shot on composition alone); (2) dedup the
+  confident-hold vs pre-drop-hold overlap when they fall in the same section.
+Next spec pieces (unbuilt): the Ledger/pins control layer + prompt->Treatment.

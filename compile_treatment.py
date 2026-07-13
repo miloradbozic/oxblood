@@ -1,0 +1,351 @@
+#!/usr/bin/env python3
+"""Treatment compiler — REINVENTION.md core-loop step 4.
+
+Deterministically compiles a TREATMENT (treatment.json) into edl.json — the cut
+list render.py already understands. The plan decides; this turns it into cuts:
+
+  1. Build the beat-locked slot grid from each section's cut density (P8).
+  2. Reserve the structural moments the Treatment named — pre-drop holds (P10),
+     the confident hold (P31), hero detonations on their motion peak (P9/P11),
+     bookend open/close (P27), motif recurrences (P25/P28).
+  3. Fill the rest: pick shots by the section's bucket ratio (P4) and energy,
+     grade every cut with the section's arc colour (P20/P21), and spend effects
+     only from the chosen texture families, within the section budget (P22/P29).
+  4. Write a provenance `why` on every cut (R1) so nothing is unexplained.
+
+Every cut boundary lands on a beat; the timeline is contiguous, so render.py's
+frame-grid snapping keeps it exact. Deterministic given --seed.
+"""
+import argparse
+import json
+import random
+import sys
+
+import numpy as np
+
+import effects
+
+RECENT_N = 8            # don't reuse a shot within this many picks
+SIGMA = 0.30           # softness of motion<->energy matching
+MIN_BRIGHT = 0.04
+
+
+def flatten_families(treatment):
+    vocab = []
+    for f in treatment["texture_families"]:
+        vocab += treatment["family_vocabulary"][f]
+    return vocab
+
+
+def wchoice(rng, options):
+    total = sum(w for _, w in options)
+    if total <= 0:
+        return options[0][0]
+    r = rng.random() * total
+    acc = 0.0
+    for it, w in options:
+        acc += w
+        if r <= acc:
+            return it
+    return options[-1][0]
+
+
+def pick_inpoint(shot, need_len, rng, land_peak=False):
+    lo = shot["start"]
+    hi = max(lo, shot["end"] - need_len)
+    if land_peak and shot.get("motion_peaks"):
+        pk = shot["motion_peaks"][0]["t"]        # strongest peak (absolute t)
+        return min(max(pk - 0.4, lo), hi)        # peak lands ~0.4s after the cut
+    return lo + rng.random() * (hi - lo)
+
+
+class Compiler:
+    def __init__(self, treatment, audio, footage, seed=0):
+        self.T = treatment
+        self.rng = random.Random(seed)
+        self.beats = audio["beat_times"]
+        self.energy = audio["beat_energy"]
+        self.n = len(self.beats)
+        self.duration = audio["duration"]
+        self.beat_period = audio.get("beat_period", 0.5)
+        self.sections = audio["sections"]
+        self.tsec = treatment["sections"]        # per-section intent (aligned)
+        self.shots = {s["index"]: s for s in footage["shots"]}
+        self.usable = [s for s in footage["shots"]
+                       if not s["junk"] and s["brightness"] >= MIN_BRIGHT
+                       and s.get("dupe_best", True)]
+        self.vocab = flatten_families(treatment)
+        self.recent = []
+        # shots the Treatment reserves — kept out of the fill pool
+        self.reserved_shots = set()
+        for d in treatment["heroes"]["detonations"]:
+            self.reserved_shots.add(d["shot"])
+        if treatment["bookend"]:
+            self.reserved_shots.update([treatment["bookend"]["open_shot"],
+                                        treatment["bookend"]["close_shot"]])
+        if treatment["motif"]:
+            self.reserved_shots.update(treatment["motif"]["shots"])
+
+    # ---- slot grid -----------------------------------------------------------
+
+    def build_slots(self):
+        """List of slots (beat-index ranges) tagged with their section + kind.
+        kind is one of: fill, detonation, predrop_hold, confident_hold."""
+        # which sections are drops -> the section BEFORE each gets a pre-drop hold
+        drop_secs = {i for i, s in enumerate(self.sections) if s["label"] == "drop"}
+        predrop_secs = {i - 1 for i in drop_secs if i - 1 >= 0}
+        conf = self.T["holds"]["confident"]
+        conf_sec = conf["section"] if conf else -1
+        deton_sec = {d["section"]: d["shot"]
+                     for d in self.T["heroes"]["detonations"]}
+
+        slots = []
+        # intro pad
+        if self.beats[0] > 0.15:
+            slots.append(dict(t0=0.0, t1=self.beats[0], si=-1, label="intro",
+                              energy=self.energy[0] * 0.5, kind="fill"))
+
+        for si, sec in enumerate(self.sections):
+            a, b = sec["beat_start"], min(sec["beat_end"], self.n - 1)
+            if b <= a:
+                continue
+            lab = sec["label"]
+            cut_beats = self.tsec[si]["cut_beats"]
+
+            # section-internal cut points (beat indices), honouring reservations
+            points = [a]
+            i = a
+
+            # confident hold (P31): one ~8s slot at the section start
+            if si == conf_sec:
+                hold_beats = max(2, int(round(8.0 / self.beat_period)))
+                j = min(a + hold_beats, b)
+                points.append(j)
+                i = j
+
+            # pre-drop hold (P10): reserve the final 8 beats of the section
+            hold_start = None
+            if si in predrop_secs:
+                hold_start = max(i, b - 8)
+
+            while i < b:
+                if hold_start is not None and i >= hold_start:
+                    points.append(b)          # one unbroken hold to the drop
+                    i = b
+                    break
+                if cut_beats == "accel":       # build: 8 -> 2 beats
+                    prog = (i - a) / max(1, b - a)
+                    step = max(2, int(round(np.interp(prog, [0, 1], [8, 2]))))
+                else:
+                    step = int(cut_beats)
+                j = min(i + step, b)
+                if hold_start is not None and j > hold_start:
+                    j = hold_start
+                points.append(j)
+                i = j
+            points = sorted(set(points))
+
+            for k in range(len(points) - 1):
+                p0, p1 = points[k], points[k + 1]
+                kind = "fill"
+                if k == 0 and si in deton_sec:
+                    kind = "detonation"
+                elif hold_start is not None and p0 >= hold_start:
+                    kind = "predrop_hold"
+                elif si == conf_sec and k == 0:
+                    kind = "confident_hold"
+                seg_e = float(np.mean(self.energy[p0:p1])) if p1 > p0 else sec["energy"]
+                slots.append(dict(t0=self.beats[p0], t1=self.beats[p1], si=si,
+                                  label=lab, energy=seg_e, kind=kind,
+                                  first=(k == 0)))
+
+        # outro pad
+        if self.duration - self.beats[-1] > 0.15:
+            slots.append(dict(t0=self.beats[-1], t1=self.duration, si=len(self.sections) - 1,
+                              label="outro", energy=self.energy[-1] * 0.5, kind="fill"))
+        return slots
+
+    # ---- shot selection ------------------------------------------------------
+
+    def pick_fill_shot(self, energy, need_len, want_bucket):
+        pool = [s for s in self.usable
+                if s["duration"] >= need_len
+                and s["index"] not in self.recent
+                and s["index"] not in self.reserved_shots]
+        if not pool:
+            pool = [s for s in self.usable if s["duration"] >= need_len
+                    and s["index"] not in self.reserved_shots]
+        if not pool:
+            return None
+        in_bucket = [s for s in pool if s["bucket"] == want_bucket]
+        cand = in_bucket if in_bucket else pool
+        weights = []
+        for s in cand:
+            diff = s["motion_norm"] - energy
+            w = np.exp(-(diff * diff) / (2 * SIGMA * SIGMA))
+            w *= 0.5 + s["composition"]           # prefer stronger compositions
+            weights.append(max(w, 1e-4))
+        return cand[self._weighted_index(weights)]
+
+    def _weighted_index(self, weights):
+        total = sum(weights)
+        r = self.rng.random() * total
+        acc = 0.0
+        for i, w in enumerate(weights):
+            acc += w
+            if r <= acc:
+                return i
+        return len(weights) - 1
+
+    def sample_bucket(self, si):
+        b = self.tsec[si]["bucket_pct"] if 0 <= si < len(self.tsec) else \
+            {"performance": 40, "action": 25, "texture": 25, "place": 10}
+        return wchoice(self.rng, [(k, v) for k, v in b.items()])
+
+    # ---- compile -------------------------------------------------------------
+
+    def run(self):
+        slots = self.build_slots()
+        motif_shots = list(self.T["motif"]["shots"]) if self.T["motif"] else []
+        # choose up to 3 fill slots for motif recurrences: early / mid / pre-drop
+        fill_idx = [i for i, s in enumerate(slots) if s["kind"] == "fill"]
+        motif_slot_ids = []
+        if motif_shots and fill_idx:
+            picks = [fill_idx[len(fill_idx) // 6],
+                     fill_idx[len(fill_idx) // 2],
+                     fill_idx[max(0, len(fill_idx) - 3)]]
+            motif_slot_ids = sorted(set(picks))
+        bookend = self.T["bookend"]
+
+        edl = []
+        for k, sl in enumerate(slots):
+            si = sl["si"]
+            D = sl["t1"] - sl["t0"]
+            grade = self.tsec[si]["grade"] if 0 <= si < len(self.tsec) else "none"
+            effect, why, land_peak = "cut", "", False
+
+            # ---- decide shot + effect by slot kind (priority order) ----
+            if sl["kind"] == "detonation":
+                shot = self.shots[[d for d in self.T["heroes"]["detonations"]
+                                   if d["section"] == si][0]["shot"]]
+                role = "climax" if shot["index"] == self.T["heroes"]["climax_hero"] else "detonation"
+                why = f"hero {role} (P11); heroes play clean (P33)"
+                land_peak = True
+            elif sl["kind"] == "predrop_hold":
+                shot = self._calm_shot(D)
+                effect = "slow"
+                why = "pre-drop hold (P10) — calm, unbroken, into the drop"
+            elif sl["kind"] == "confident_hold":
+                shot = self._named_shot(self.T["holds"]["confident"]["candidate_shots"], D)
+                why = "confident hold >=8s (P31)"
+            elif k == 0 and bookend:
+                shot = self.shots[bookend["open_shot"]]
+                why = "bookend open (P27)"
+            elif k == len(slots) - 1 and bookend:
+                shot = self.shots[bookend["close_shot"]]
+                why = "bookend close (P27) — rhymes the open"
+            elif k in motif_slot_ids:
+                rank = motif_slot_ids.index(k)
+                shot = self.shots[motif_shots[min(rank, len(motif_shots) - 1)]]
+                esc = ["establish (clean, wide)", "tighter framing", "longer hold + grade"][rank]
+                why = f"motif recurrence {rank + 1} (P25/P28) — {esc}"
+            else:
+                # ---- fill ----
+                bucket = self.sample_bucket(si)
+                budget = self.tsec[si]["effect_budget"] if 0 <= si < len(self.tsec) else 0.15
+                if self.rng.random() < budget and self.vocab:
+                    effect = self.rng.choice(self.vocab)
+                need = D * effects.source_factor(effect)
+                shot = self.pick_fill_shot(sl["energy"], need, bucket)
+                if shot is None:
+                    effect = "cut"
+                    shot = self.pick_fill_shot(sl["energy"], D, bucket)
+                if shot is None:
+                    shot = max(self.usable, key=lambda s: s["duration"])
+                fam = next((f for f in self.T["texture_families"]
+                            if effect in self.T["family_vocabulary"][f]), None)
+                why = (f"fill · {bucket} shot, motion~E · grade '{grade}' from arc (P20/P21)"
+                       + (f" · {effect} from {fam} family (P22)" if effect != "cut" else ""))
+
+            # ---- resolve source range + effect fallback for short shots ----
+            need = D * effects.source_factor(effect)
+            if shot["duration"] < need:
+                effect, need = "cut", D
+            need = min(need, shot["duration"])
+            in_pt = pick_inpoint(shot, need, self.rng, land_peak=land_peak)
+            speed = {"fast": 2.0, "slow": 0.5}.get(effect, 1.0)
+
+            edl.append({
+                "index": k, "shot": shot["index"],
+                "timeline_start": round(sl["t0"], 3), "timeline_end": round(sl["t1"], 3),
+                "duration": round(D, 3),
+                "start_in_source": round(in_pt, 3),
+                "end_in_source": round(in_pt + need, 3),
+                "effect": effect, "grade": grade, "speed": speed,
+                "section": sl["label"], "kind": sl["kind"],
+                "why": why,
+            })
+            self.recent.append(shot["index"])
+            if len(self.recent) > RECENT_N:
+                self.recent.pop(0)
+
+        return edl
+
+    def _calm_shot(self, need_len):
+        cand = [s for s in self.usable if s["duration"] >= need_len * 0.5
+                and s["stability"] >= 0.55 and s["index"] not in self.reserved_shots]
+        cand.sort(key=lambda s: s["motion_norm"])      # calmest first
+        return cand[0] if cand else max(self.usable, key=lambda s: s["duration"])
+
+    def _named_shot(self, ids, need_len):
+        for i in ids:
+            s = self.shots.get(i)
+            if s and s["duration"] >= need_len * 0.5:
+                return s
+        return max(self.usable, key=lambda s: s["duration"])
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--treatment", default="treatment.json")
+    ap.add_argument("--audio", default="audio_analysis.json")
+    ap.add_argument("--footage", default="footage_model.json")
+    ap.add_argument("--out", default="edl.json")
+    ap.add_argument("--seed", type=int, default=0)
+    args = ap.parse_args()
+
+    T = json.load(open(args.treatment))
+    audio = json.load(open(args.audio))
+    footage = json.load(open(args.footage))
+
+    comp = Compiler(T, audio, footage, seed=args.seed)
+    edl = comp.run()
+
+    fx = {}
+    for e in edl:
+        fx[e["effect"]] = fx.get(e["effect"], 0) + 1
+    out = {"song": T["song"], "video": T["video"], "fps": footage["fps"],
+           "tempo": T["tempo"], "duration": T["duration"], "seed": args.seed,
+           "mode": "treatment", "n_cuts": len(edl), "effect_counts": fx,
+           "edl": edl}
+    json.dump(out, open(args.out, "w"), indent=1)
+    print(f"[compile] wrote {args.out}: {len(edl)} cuts, effects {fx}")
+
+    # self-inspection: reserved slots + coverage + beat alignment
+    kinds = {}
+    for e in edl:
+        kinds[e["kind"]] = kinds.get(e["kind"], 0) + 1
+    print(f"[compile] slot kinds: {kinds}")
+    gaps = [round(edl[i + 1]["timeline_start"] - edl[i]["timeline_end"], 4)
+            for i in range(len(edl) - 1)]
+    print(f"[compile] covers 0->{edl[-1]['timeline_end']:.2f}/{T['duration']:.2f}s "
+          f"max_gap={max(abs(g) for g in gaps) if gaps else 0}")
+    print("[compile] reserved cuts:")
+    for e in edl:
+        if e["kind"] != "fill":
+            print(f"   {e['timeline_start']:6.2f}s shot#{e['shot']:3d} "
+                  f"{e['effect']:6s} {e['kind']:14s} — {e['why']}")
+
+
+if __name__ == "__main__":
+    sys.exit(main())
