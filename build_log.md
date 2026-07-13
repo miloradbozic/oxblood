@@ -347,3 +347,25 @@ real investment is perceptual, not conceptual."
   reproduced the spec's S1 prediction ("hero-rich → holds and hero economy",
   marble/black/snow anchors) and found a real P27 bookend pair (#10 at 1:56 /
   #175 at 12:40 — same arched-doorway framing at opposite ends of the film).
+
+## reinvention branch — Treatment generator (treatment.py) ✅
+Core-loop step 3: turns audio_analysis.json (structure) + footage_model.json
+(perceptual layer) into the TREATMENT — the one-page creative plan the edit
+compiles from. Instantiates the grammar as concrete decisions BEFORE any cut:
+- **Strategy** self-selected from the library (hero-rich+stable → holds & hero
+  economy; else presence, or rhythm+colour).
+- **Hero economy (P1/P7/P11/P28):** best hero reserved for the LAST peak;
+  detonation quality rises toward the climax; reserve heroes play clean (P33).
+- **Palette arc (P20):** anchors from footage + per-section grade ramp
+  (cold verses → punchier drops, staying inside the anchors).
+- **Texture families (P22):** picks ≤2 vocabularies; every effect must come from
+  them. LV → {bloom, speed_ramp}.
+- **Motif (P25/P28)** elected distinct from the **bookend pair (P27)**;
+  **pre-drop holds (P10)** before each drop; a **confident ≥8s hold (P31)** in
+  the longest breakdown.
+- **Per-section intent:** cut density (P8), bucket ratios (P4), effect budget
+  (P29/P34), grade (arc) per section.
+Outputs treatment.json (compiler input, gitignored) + TREATMENT.md (the
+owner-editable contract). Deterministic via --seed. Known refinement for the
+compiler: weight content bucket into detonation suitability (the climax hero
+resolved to a `place` shot on composition alone). Next: compile_treatment.py.

@@ -15,6 +15,7 @@ shot_library.json
 scene_cache.json
 edl*.json
 footage_model.json
+treatment.json
 *.pdf
 render_tmp/
 outs/
