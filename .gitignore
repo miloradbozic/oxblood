@@ -14,6 +14,8 @@ audio_*.json
 shot_library.json
 scene_cache.json
 edl*.json
+footage_model.json
+*.pdf
 render_tmp/
 outs/
 

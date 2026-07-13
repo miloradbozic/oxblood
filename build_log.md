@@ -321,3 +321,29 @@ Delivered a full-song wobble_color render at 720p (structure-aware, 120 cuts).
   stopped" and breaks flow (was holding 3.5s on 8-beat low slots). Central rule
   in sequence(): freeze on a slot longer than MAX_FREEZE_SEC (2.2s) swaps to
   `slow` — equally calm but the image keeps moving. Applies to all modes.
+
+## reinvention branch — footage-understanding POC (footage_model.py, footage_report.py) ✅
+First implementation step of REINVENTION.md: §2 (footage-understanding model)
+as a working proof-of-concept, because the spec's own verdict was "the next
+real investment is perceptual, not conceptual."
+- **footage_model.py** (~97s on the 360p proxy, timestamps valid for 1080p):
+  per shot — motion profile + peaks WITH timestamps (P9/P11), stability
+  (P19/P40), face presence/scale via YuNet (P5), composition score
+  (thirds+contrast+exposure), LAB palette + center-crop palette, dHash +
+  center-crop dHash, edge spread, in/out cut-point signatures (direction,
+  subject position, coarse gesture phase — P15/P16/P17), content bucket (P4).
+  Library level — junk floor (P2), near-dupes (P3), scene clusters (leader
+  clustering — union-find chains everything into one blob), uniqueness, hero
+  index (P1), motif candidates (P25), global palette anchors (P20).
+- **Calibration fights won:** (1) scene/dupe clustering must be leader-based,
+  not union-find — transitive chaining merged 179 shots into 2 clusters;
+  (2) "same room, different model" is NOT a dupe — require center-crop
+  hash+palette agreement, which cut a false 31-shot dupe blob to true pairs;
+  (3) blur alone is not junk — the film's atmospheric snow openers scored
+  sharp_norm<0.02 but composition 0.87+; junk now requires soft AND flat AND
+  weakly composed. Visual verification via contact sheets for all three.
+- **footage_report.py** -> footage_report.md: the spec's R4 Footage Report,
+  strategy-first, generated from real data. On the LV film it independently
+  reproduced the spec's S1 prediction ("hero-rich → holds and hero economy",
+  marble/black/snow anchors) and found a real P27 bookend pair (#10 at 1:56 /
+  #175 at 12:40 — same arched-doorway framing at opposite ends of the film).
