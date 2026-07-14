@@ -504,3 +504,26 @@ per-project ledger (precedence pins > prompts(video) > Treatment > profile).
   proposed at 3, accepted into the profile, then shown by --review.
 - **Also:** steer.py `list`/`ban` now print human-readable op descriptions
   (describe_op) instead of raw dicts.
+
+## reinvention branch — F1 reference resolution + pin robustness (resolve.py + compile_treatment.py) ✅
+"Fuzzy reference is a conversation, never a coin flip" (spec F1, S1): an owner
+says "the runway shot", not "shot #112".
+- **resolve.py** parses an NL reference into soft constraints (content bucket,
+  face presence, motion, brightness, film position early/mid/late, hero) and
+  scores every footage-model shot. A clear winner resolves silently; several
+  plausible shots are **ambiguous** → it writes a labelled **contact sheet**
+  (3 frames per candidate, #index/time/bucket/HERO) and asks "this one?". The
+  owner answers with `--pick N`; the resolution is remembered in the ledger's
+  `resolutions` map so the same phrase resolves silently next time. `--pick`
+  can chain straight into a pin (`--pin --moment --at T`) — the whole S1 flow
+  "hold the runway shot" in one line.
+- **Verified:** "the runway shot" → 4 walking-model candidates → contact sheet
+  (visually confirmed: all runway frames, one HERO-tagged); pick #92 recorded;
+  re-asking resolved silently; the chained moment-lock landed on shot #92.
+- **Pin-by-timeline robustness (fixes a flagged fragility).** The compiler
+  matched pins by exact slot-boundary (±0.30s), so a pin between boundaries was
+  silently dropped. Now a pin matches the slot that CONTAINS its moment
+  (t0 ≤ at < t1) — a pin at 130s pins whatever plays at 130s — and any pin
+  outside the timeline prints a WARNING instead of vanishing. Re-verified S5:
+  a snapshotted moment-lock's cut content stays byte-identical across a restyle
+  that re-dressed 70/124 cuts (only its provenance `why` changes to "MOMENT-LOCK").

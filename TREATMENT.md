@@ -12,14 +12,14 @@ Anchors: `#212e30` 31% · `#bac1c3` 27% · `#455757` 22% · `#7a8a8e` 20%
 Direction: cold/desaturated verses -> punchier drops, always inside the anchors (P20)
 
 ## Hero plan (P1 / P7 / P11)
-Best hero **#167** is saved for the final peak (P7). Each peak detonates on a hero at its motion peak (P11); quality rises toward the climax (P28):
-- 0:16 drop  → shot **#166** (idx 0.70, performance) — detonation
-- 1:00 high  → shot **#134** (idx 0.70, texture) — detonation
-- 1:04 high  → shot **#149** (idx 0.71, performance) — detonation
-- 2:16 high  → shot **#34** (idx 0.73, performance) — detonation
-- 3:04 drop  → shot **#167** (idx 0.73, place) — climax
+Best hero **#34** is saved for the final peak (P7). Each peak detonates on a hero at its motion peak (P11); quality rises toward the climax (P28):
+- 0:16 drop  → shot **#92** (idx 0.70, action) — detonation
+- 1:00 high  → shot **#82** (idx 0.70, action) — detonation
+- 1:04 high  → shot **#166** (idx 0.70, performance) — detonation
+- 2:16 high  → shot **#149** (idx 0.71, performance) — detonation
+- 3:04 drop  → shot **#34** (idx 0.73, performance) — climax
 
-Reserve heroes (play clean, P33): #82, #145, #80, #92
+Reserve heroes (play clean, P33): #134, #167, #145, #80
 
 ## Motif (P25 / P28)
 Elected image: scene cluster 2 (shots #28, #14, #59). Recurs, escalating each time:
@@ -33,7 +33,7 @@ Open on **#10**, close on **#175** — same framing at opposite ends of the film
 ## Holds
 - **Pre-drop hold** at 0:16: 2 bars, one unbroken calm shot with rising tension (P10)
 - **Pre-drop hold** at 3:04: 2 bars, one unbroken calm shot with rising tension (P10)
-- **Confident hold** in section 1: hold one shot >=8s — the moment that says someone chose this (P31) (candidates #0, #10, #63)
+- **Confident hold** in section(s) 5: hold one shot >=8s — the moment that says someone chose this (P31) (candidates #0, #10, #63)
 
 ## Per-section intent
 | # | time | label | cut | grade | fx≤ | perf/act/tex/place |

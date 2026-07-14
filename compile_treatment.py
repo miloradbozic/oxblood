@@ -124,6 +124,7 @@ class Compiler:
         #     project's ledger on top, so a video-scope prompt overrides a
         #     standing preference on the same field. ---
         self.banned_shots, self.banned_effects, self.pins = set(), set(), []
+        self.matched_pins = set()
         self._apply_ledger(profile or {"entries": []})
         self._apply_ledger(ledger or {"entries": []})
 
@@ -346,8 +347,12 @@ class Compiler:
             in_pt = pick_inpoint(shot, need, self.rng, land_peak=land_peak)
 
             # ---- Pillar 2: a pin overrides the resolved cut (precedence) ----
-            for pin in self.pins:
-                if abs(pin["at"] - sl["t0"]) < 0.30:
+            # Match the slot that CONTAINS the pinned moment (robust when cut
+            # density shifts) rather than requiring an exact boundary — a pin at
+            # 130s pins whatever cut is playing at 130s. Never silently dropped.
+            for pi, pin in enumerate(self.pins):
+                if sl["t0"] - 0.02 <= pin["at"] < sl["t1"]:
+                    self.matched_pins.add(pi)
                     snap = pin.get("cut", {})
                     shot = self.shots[pin["shot"]]
                     if snap:                       # frozen verbatim from a snapshot
@@ -381,6 +386,10 @@ class Compiler:
             if len(self.recent) > RECENT_N:
                 self.recent.pop(0)
 
+        for pi, pin in enumerate(self.pins):
+            if pi not in self.matched_pins:
+                print(f"[compile] WARNING: pin @ {pin['at']}s (shot #{pin['shot']}) "
+                      f"fell outside the timeline — not applied.", file=sys.stderr)
         return edl
 
     def _calm_shot(self, need_len):
