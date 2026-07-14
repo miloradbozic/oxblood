@@ -17,6 +17,7 @@ edl*.json
 footage_model.json
 treatment.json
 ledger*.json
+profile.json
 *.pdf
 render_tmp/
 outs/

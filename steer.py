@@ -149,11 +149,64 @@ For a specific cut, use a pin instead:
   steer.py ban --shot <N> | --effect <name>"""
 
 
+# --- Taste Profile (R5): the always-scope, cross-project standing preferences --
+PROFILE = "profile.json"
+PROMOTE_THRESHOLD = 3      # same fix N projects running -> propose making it standing
+
+
+def op_shape(op):
+    """Canonical, text-independent signature of an override — for tallying
+    repeats across projects (R5 promotion). Pins are moment-specific → never."""
+    t = op.get("type")
+    if t == "amend":
+        f = op.get("field")
+        if f == "effect_budget":
+            return f"amend:effect_budget:{op.get('labels')}:{op.get('factor')}"
+        if f == "grade":
+            return f"amend:grade:{op.get('labels')}:{op.get('grade')}"
+        if f == "texture_families":
+            return f"amend:texture_families:{op.get('value')}"
+        if f == "climax_bucket":
+            return f"amend:climax_bucket:{op.get('value')}"
+        return f"amend:{f}"
+    if t == "ban":
+        return f"ban:effect={op.get('effect')}:shot={op.get('shot')}"
+    return None
+
+
+def describe_op(op):
+    t = op.get("type")
+    if t == "amend":
+        f = op["field"]
+        if f == "effect_budget":
+            where = op.get("labels") or "everywhere"
+            return f"scale effect budget x{op['factor']} in {where}"
+        if f == "grade":
+            return f"grade -> {op['grade']} in {op.get('labels') or 'all sections'}"
+        if f == "texture_families":
+            return f"texture families -> {op['value']}"
+        if f == "climax_bucket":
+            return f"climax -> {op['value']} shot"
+        return f"amend {f}"
+    if t == "ban":
+        bits = []
+        if op.get("effect"):
+            bits.append(f"never effect '{op['effect']}'")
+        if op.get("shot") is not None:
+            bits.append(f"never shot #{op['shot']}")
+        return "; ".join(bits)
+    if t == "pin":
+        return f"{op.get('pin','content')} pin @{op.get('at')}s -> shot #{op.get('shot')}"
+    return str(op)
+
+
 # --- CLI ----------------------------------------------------------------------
 
 def main():
     ap = argparse.ArgumentParser(description="Owner control layer (Pillar 2)")
     ap.add_argument("--ledger", default=LEDGER)
+    ap.add_argument("--profile", default=PROFILE,
+                    help="standing-preferences store (always-scope, R5)")
     sub = ap.add_subparsers(dest="cmd", required=True)
 
     p = sub.add_parser("pin", help="pin a specific cut")
@@ -175,7 +228,8 @@ def main():
 
     pr = sub.add_parser("prompt", help="natural-language steer")
     pr.add_argument("text")
-    pr.add_argument("--scope", default="video")
+    pr.add_argument("--scope", default="video",
+                    help="cut|section|video|always (always -> Taste Profile)")
     pr.add_argument("--treatment", default="treatment.json",
                     help="base treatment for the P42 consent diff")
     pr.add_argument("--footage", default="footage_model.json")
@@ -183,8 +237,21 @@ def main():
     sub.add_parser("list", help="show the ledger")
     sub.add_parser("clear", help="wipe the ledger")
 
+    prof = sub.add_parser("profile", help="the standing Taste Profile (R5)")
+    prof.add_argument("--review", action="store_true",
+                      help="next-project-start batched view of standing prefs")
+    prof.add_argument("--remove", type=int, default=None, help="drop entry by id")
+    prof.add_argument("--clear", action="store_true")
+
+    pm = sub.add_parser("promote", help="propose standing prefs from repeated fixes (R5)")
+    pm.add_argument("--accept", action="store_true",
+                    help="accept the proposals and add them to the profile")
+
     args = ap.parse_args()
-    led = load(args.ledger)
+
+    # scope routes the store: 'always' writes to the profile, else the ledger.
+    def store_for(scope):
+        return args.profile if scope == "always" else args.ledger
 
     if args.cmd == "clear":
         save({"version": 1, "entries": []}, args.ledger)
@@ -192,12 +259,43 @@ def main():
         return
 
     if args.cmd == "list":
+        led = load(args.ledger)
         if not led["entries"]:
             print("[steer] ledger empty")
         for e in led["entries"]:
-            print(f"  #{e['id']} [{e['scope']}/{e['source']}] {e['op']}"
+            print(f"  #{e['id']} [{e['scope']}/{e['source']}] {describe_op(e['op'])}"
                   + (f"   \"{e['text']}\"" if e.get('text') else ""))
         return
+
+    if args.cmd == "profile":
+        prof_store = load(args.profile)
+        if args.clear:
+            save({"version": 1, "entries": [], "tally": {}}, args.profile)
+            print("[steer] profile cleared"); return
+        if args.remove is not None:
+            prof_store["entries"] = [e for e in prof_store["entries"]
+                                     if e["id"] != args.remove]
+            save(prof_store, args.profile)
+            print(f"[steer] removed profile entry #{args.remove}"); return
+        entries = prof_store.get("entries", [])
+        if args.review:
+            if not entries:
+                print("[steer] no standing preferences yet — a fresh directorial read.")
+                return
+            print(f"Before we begin — {len(entries)} standing preference(s) from "
+                  "past projects (R5). Edit/remove any that don't fit this one:")
+        else:
+            if not entries:
+                print("[steer] profile empty (no always-scope preferences)")
+                return
+            print("Taste Profile (always-scope standing preferences):")
+        for e in entries:
+            print(f"  #{e['id']} {describe_op(e['op'])}"
+                  + (f"   \"{e['text']}\"" if e.get('text') else ""))
+        return
+
+    if args.cmd == "promote":
+        return promote(args)
 
     if args.cmd == "pin":
         op = {"type": "pin", "pin": "moment" if args.moment else "content",
@@ -213,7 +311,9 @@ def main():
                              ("shot", "effect", "grade",
                               "start_in_source", "end_in_source")}
                 op["shot"] = near["shot"]
-        e = add(led, args.ledger, "manual", None, args.scope, op)
+        path = store_for(args.scope)
+        store = load(path)
+        e = add(store, path, "manual", None, args.scope, op)
         print(f"[steer] +#{e['id']} {op['pin']} pin @{args.at}s -> shot #{op['shot']}"
               + (" (snapshotted)" if "cut" in op else ""))
         return
@@ -228,30 +328,83 @@ def main():
             op["section"] = args.section
         if "shot" not in op and "effect" not in op:
             print("[steer] ban needs --shot or --effect"); sys.exit(1)
-        e = add(led, args.ledger, "manual", None, args.scope, op)
-        print(f"[steer] +#{e['id']} ban: {op}")
+        path = store_for(args.scope)
+        store = load(path)
+        e = add(store, path, "manual", None, args.scope, op)
+        dst = "profile" if args.scope == "always" else "ledger"
+        print(f"[steer] +#{e['id']} ban ({dst}): {describe_op(op)}")
         return
 
     if args.cmd == "prompt":
         ops, note = parse_prompt(args.text)
         if not ops:
             print(note); sys.exit(2)
+        path = store_for(args.scope)
+        store = load(path)
         for op in ops:
-            add(led, args.ledger, "prompt", args.text, args.scope, op)
-        print(f"[steer] +{len(ops)} op(s) from \"{args.text}\": {note}")
-        # P42: a global redirect must show its Treatment diff (consent). Show it
-        # now, at prompt time, if the treatment + footage are available.
+            add(store, path, "prompt", args.text, args.scope, op)
+        dst = "profile (standing)" if args.scope == "always" else "ledger"
+        print(f"[steer] +{len(ops)} op(s) -> {dst} from \"{args.text}\": {note}")
+        # P42: a global redirect must show its Treatment diff (consent). Show the
+        # combined effect of profile + ledger now, if treatment + footage exist.
         if os.path.exists(args.treatment) and os.path.exists(args.footage):
             try:
-                import json as _json
                 import treatment_diff
-                base = _json.load(open(args.treatment))
-                foot = _json.load(open(args.footage))
-                text, _ = treatment_diff.render_diff(base, led, foot)
+                base = json.load(open(args.treatment))
+                foot = json.load(open(args.footage))
+                combined = {"entries": load(args.profile)["entries"]
+                            + load(args.ledger)["entries"]}
+                text, _ = treatment_diff.render_diff(base, combined, foot)
                 print(text)
             except Exception as ex:                    # diff is advisory, never fatal
                 print(f"[steer] (diff preview unavailable: {ex})")
         return
+
+
+def promote(args):
+    """R5: batched at next-project start, never mid-flow. Tally this project's
+    video-scope overrides against past projects; when the same fix recurs
+    PROMOTE_THRESHOLD times, propose making it a standing preference."""
+    led = load(args.ledger)
+    prof = load(args.profile)
+    prof.setdefault("tally", {})
+    prof.setdefault("entries", [])
+    existing_shapes = {op_shape(e["op"]) for e in prof["entries"]}
+
+    # count each distinct promotable override shape from this finished project
+    seen = {}
+    for e in led["entries"]:
+        if e.get("scope") not in ("video", "section"):
+            continue
+        sh = op_shape(e["op"])
+        if sh and sh not in existing_shapes and sh not in seen:
+            seen[sh] = e["op"]
+            prof["tally"][sh] = prof["tally"].get(sh, 0) + 1
+
+    proposals = [(sh, op) for sh, op in seen.items()
+                 if prof["tally"][sh] >= PROMOTE_THRESHOLD]
+    save(prof, args.profile)     # persist the updated tallies either way
+
+    if not seen:
+        print("[promote] nothing new to consider.")
+        return
+    if not proposals:
+        print("[promote] noted this project's fixes; none has recurred "
+              f"{PROMOTE_THRESHOLD}x yet. Current tallies:")
+        for sh in seen:
+            print(f"   {prof['tally'][sh]}x  {describe_op(seen[sh])}")
+        return
+
+    print(f"Before we begin — {len(proposals)} fix(es) you've made "
+          f"{PROMOTE_THRESHOLD}+ projects running. Make them standing (always)?")
+    for sh, op in proposals:
+        print(f"   • {describe_op(op)}")
+    if not args.accept:
+        print("   run `steer.py promote --accept` to add them to the profile.")
+        return
+    for sh, op in proposals:
+        add(prof, args.profile, "promotion", None, "always", op)
+    print(f"[promote] added {len(proposals)} standing preference(s) to the profile.")
 
 
 if __name__ == "__main__":

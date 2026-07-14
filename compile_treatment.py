@@ -93,7 +93,7 @@ def pick_inpoint(shot, need_len, rng, land_peak=False):
 
 
 class Compiler:
-    def __init__(self, treatment, audio, footage, seed=0, ledger=None):
+    def __init__(self, treatment, audio, footage, seed=0, ledger=None, profile=None):
         self.T = treatment
         self.rng = random.Random(seed)
         self.beats = audio["beat_times"]
@@ -119,8 +119,12 @@ class Compiler:
         if treatment["motif"]:
             self.reserved_shots.update(treatment["motif"]["shots"])
 
-        # --- Pillar 2: apply the ledger (precedence: pins > amendments > T) ---
+        # --- Pillar 2: precedence pins > prompts(video) > Treatment > profile.
+        #     Apply the standing profile FIRST as the weak base, then this
+        #     project's ledger on top, so a video-scope prompt overrides a
+        #     standing preference on the same field. ---
         self.banned_shots, self.banned_effects, self.pins = set(), set(), []
+        self._apply_ledger(profile or {"entries": []})
         self._apply_ledger(ledger or {"entries": []})
 
     def _apply_ledger(self, ledger):
@@ -399,7 +403,9 @@ def main():
     ap.add_argument("--audio", default="audio_analysis.json")
     ap.add_argument("--footage", default="footage_model.json")
     ap.add_argument("--out", default="edl.json")
-    ap.add_argument("--ledger", default=None, help="owner overrides (Pillar 2)")
+    ap.add_argument("--ledger", default=None, help="this project's overrides (Pillar 2)")
+    ap.add_argument("--profile", default=None,
+                    help="standing preferences (always-scope Taste Profile, R5)")
     ap.add_argument("--seed", type=int, default=0)
     args = ap.parse_args()
 
@@ -408,9 +414,15 @@ def main():
     footage = json.load(open(args.footage))
     ledger = (json.load(open(args.ledger))
               if args.ledger and os.path.exists(args.ledger) else None)
+    profile = (json.load(open(args.profile))
+               if args.profile and os.path.exists(args.profile) else None)
 
-    comp = Compiler(T, audio, footage, seed=args.seed, ledger=ledger)
+    comp = Compiler(T, audio, footage, seed=args.seed, ledger=ledger,
+                    profile=profile)
     edl = comp.run()
+    if profile and profile.get("entries"):
+        print(f"[compile] profile: {len(profile['entries'])} standing "
+              "preference(s) applied as the base layer (R5)")
     if ledger:
         n_amend = sum(1 for e in ledger["entries"] if e["op"]["type"] == "amend")
         print(f"[compile] ledger: {len(comp.pins)} pin(s), "

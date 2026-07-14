@@ -483,3 +483,24 @@ diff BEFORE it spends a render — non-optional.
   the grade cool/bleach→mono and budget 12%→6% / 15%→8% deltas on the affected
   sections and nothing else; a climax prompt resolving to the already-chosen hero
   shows no climax change; bans surface as a count.
+
+## reinvention branch — Taste Profile: always-scope + R5 promotions (steer.py + compile_treatment.py) ✅
+The third state layer of Pillar 2 (spec Gen 13 §4, R5): standing preferences that
+persist across projects, expressed as the same amendments/bans, applied UNDER the
+per-project ledger (precedence pins > prompts(video) > Treatment > profile).
+- **Two stores.** `--scope always` routes an override to **profile.json** (the
+  curated, cross-project Taste Profile); cut/section/video scopes stay in the
+  per-project **ledger.json**. steer.py picks the store by scope.
+- **compile_treatment.py --profile** applies the profile FIRST as the weak base,
+  then the ledger on top, so a video-scope prompt overrides a standing preference
+  on the same field. Verified: an always-scope "no flash" removed all 5 flash
+  cuts from the base edit.
+- **R5 promotions, batched at next-project start, never mid-flow.** `steer.py
+  promote` tallies this project's video/section-scope fixes against past projects
+  (persisted `tally` in the profile); when the same fix recurs 3× it proposes
+  "you've made this 3+ projects running — make it standing?", and `--accept` adds
+  it. `profile --review` prints the "before we begin — N standing preferences"
+  view. Verified end-to-end: a verse effect-cut tallied 1→2→3 across three runs,
+  proposed at 3, accepted into the profile, then shown by --review.
+- **Also:** steer.py `list`/`ban` now print human-readable op descriptions
+  (describe_op) instead of raw dicts.
