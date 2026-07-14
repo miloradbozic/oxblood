@@ -527,3 +527,29 @@ says "the runway shot", not "shot #112".
   outside the timeline prints a WARNING instead of vanishing. Re-verified S5:
   a snapshotted moment-lock's cut content stays byte-identical across a restyle
   that re-dressed 70/124 cuts (only its provenance `why` changes to "MOMENT-LOCK").
+
+## reinvention branch — core-loop orchestrator + section preview + why surface (reinvent.py, why.py) ✅
+The glue that makes the whole spec Gen-13 §1 loop one command, and the two
+surfaces the spec calls for.
+- **reinvent.py** chains the reinvention pipeline end to end — analyze_audio →
+  analyze_video (scenes) → footage_model (§2) → footage_report (R4) → treatment →
+  compile_treatment(--ledger/--profile) → render — each expensive stage cached
+  (skips if its artifact exists unless --force). Pillar 2 threads through: at
+  project start it prints the **R5 standing-preferences review**; before a global
+  re-render it prints the **P42 Treatment diff** (consent). Fast loops:
+  `--from-treatment` skips analysis+treatment and just recompiles overrides +
+  renders; `--section N` re-previews only that section (maps it to a render
+  window — "watch that section, not the whole film", the Instrument's stolen
+  correction loop); `--window A B` for an arbitrary range.
+- **why.py** is the R1 provenance surface: `why.py` prints one plain-words line
+  of provenance per cut; `why.py --at 184` answers "why does 3:04 look like
+  this?" for a single moment; `--kind detonation` filters to the structural cuts.
+  The precedence law becomes a label to read, not a rule to memorize.
+- **Verified end-to-end** on the test pair via `--from-treatment` with a ledger
+  ("black and white verses") + profile ("never thermal"): the R5 review printed
+  the standing pref, the P42 diff showed the four cool/bleach→mono verse changes,
+  compile applied profile-under-ledger (thermal banned, verses mono), a 13s
+  window rendered clean; the full (non-fast) path re-ran report+treatment+compile
+  +render with cached analysis; `--section 11` mapped to 184–203s and rendered;
+  `why --at`/`--kind` read provenance; the climax frame is a face-forward
+  performance shot (#34) in the marble set — the hero economy materialised.
