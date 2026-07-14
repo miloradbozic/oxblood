@@ -140,6 +140,10 @@ class Compiler:
         predrop_secs = {i - 1 for i in drop_secs if i - 1 >= 0}
         conf = self.T["holds"]["confident"]
         conf_sec = conf["section"] if conf else -1
+        # dedup: the inviolable pre-drop hold (P10) owns a section that also
+        # wants the confident hold (P31) — don't stack two holds in one section.
+        if conf_sec in predrop_secs:
+            conf_sec = -1
         deton_sec = {d["section"]: d["shot"]
                      for d in self.T["heroes"]["detonations"]}
 

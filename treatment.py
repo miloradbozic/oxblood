@@ -16,6 +16,7 @@ Every field cites the principle it satisfies. Deterministic given --seed.
 import argparse
 import json
 import random
+import statistics
 import sys
 
 # --- editorial grammar constants (from the rulebook) --------------------------
@@ -107,21 +108,34 @@ def build_palette_arc(sections, anchors):
             "arc": arc}
 
 
+# a detonation is a *moment of presence*, not just a pretty frame — so a hero's
+# suitability to detonate a peak weights composition (hero_index) AND content
+# bucket. A held `place` shot makes a weak climax; a face/action lands.
+BUCKET_DETON_BONUS = {"performance": 0.08, "action": 0.05,
+                      "texture": 0.0, "place": -0.05}
+
+
+def deton_score(s):
+    return s["hero_index"] + BUCKET_DETON_BONUS.get(s["bucket"], 0.0)
+
+
 def assign_heroes(sections, shots):
     """Map heroes to structural peaks. Best hero -> LAST peak (P7); quality
-    rises toward the climax (P28). Each peak's first frame is a hero (P11)."""
+    rises toward the climax (P28). Each peak's first frame is a hero (P11).
+    Detonation suitability weights content bucket, not composition alone — the
+    climax should land on a face or an action, not a still `place` shot."""
     heroes = sorted((s for s in shots if s["is_hero"]),
-                    key=lambda s: -s["hero_index"])
+                    key=lambda s: -deton_score(s))
     peaks = [(i, s) for i, s in enumerate(sections)
              if s["label"] in ("drop", "high")]
     if not peaks or not heroes:
         return {"detonations": [], "climax_hero": None, "reserve": []}
 
     picked = heroes[:len(peaks)]
-    # escalate: earliest peak gets the lowest-quality of the picked set,
+    # escalate: earliest peak gets the lowest-suitability of the picked set,
     # latest peak (climax) gets the best.
     by_time = sorted(peaks, key=lambda p: p[1]["start"])
-    by_quality_asc = sorted(picked, key=lambda h: h["hero_index"])
+    by_quality_asc = sorted(picked, key=deton_score)
     detonations = []
     for (sec_i, sec), hero in zip(by_time, by_quality_asc):
         detonations.append({
@@ -187,8 +201,13 @@ def plan_holds(sections, shots):
     pre = [{"before_drop_at": s["start"], "bars": 2,
             "note": "one unbroken calm shot with rising tension (P10)"}
            for s in sections if s["label"] == "drop"]
-    # confident hold (P31): longest low section gets a >=8s held shot.
-    lows = [(i, s) for i, s in enumerate(sections) if s["label"] in ("low", "mid")]
+    # confident hold (P31): longest calm section gets a >=8s held shot — but not
+    # a section that already owns the inviolable pre-drop hold (P10), or the two
+    # holds would collide in one section.
+    predrop = {i - 1 for i, s in enumerate(sections)
+               if s["label"] == "drop" and i - 1 >= 0}
+    lows = [(i, s) for i, s in enumerate(sections)
+            if s["label"] in ("low", "mid") and i not in predrop]
     long_enough = [s for s in shots if s["duration"] >= 8 and s["stability"] >= 0.6
                    and not s["junk"]]
     confident = None
@@ -229,12 +248,23 @@ def generate(audio, footage, seed=0):
     families = choose_families(strat_key, usable)
     bookend = find_bookend(footage, audio["duration"])
     motif = elect_motif(footage, bookend["cluster"] if bookend else -1)
+    intents = per_section_intents(sections)
+
+    # P40 — shake caps effects. When the library is handheld-leaning, shake and
+    # treatment compound into mush: cap every section's effect budget at half.
+    med_stab = statistics.median(s["stability"] for s in usable) if usable else 1.0
+    p40 = med_stab < 0.5
+    if p40:
+        for s in intents:
+            s["effect_budget"] = round(s["effect_budget"] * 0.5, 3)
 
     return {
         "song": audio["song"], "video": footage["video"],
         "duration": audio["duration"], "tempo": audio["tempo"],
         "seed": seed,
         "strategy": {"key": strat_key, "text": strat_text},
+        "median_stability": round(med_stab, 3),
+        "shake_cap": p40,
         "texture_families": families,
         "family_vocabulary": {f: FAMILIES[f] for f in families},
         "palette": build_palette_arc(sections, footage["summary"]["palette_anchors"]),
@@ -242,7 +272,7 @@ def generate(audio, footage, seed=0):
         "motif": motif,
         "bookend": bookend,
         "holds": plan_holds(sections, shots),
-        "sections": per_section_intents(sections),
+        "sections": intents,
     }
 
 
@@ -259,6 +289,10 @@ def render_md(T):
     L.append(f"*{T['video']} · {fmt_t(T['duration'])} · {T['tempo']:.0f} BPM · "
              f"seed {T['seed']}*\n")
     L.append(f"## Strategy\n{T['strategy']['text']}\n")
+    if T.get("shake_cap"):
+        L.append(f"> Handheld-leaning footage (median stability "
+                 f"{T['median_stability']:.2f}) — effect budget capped at half "
+                 "quota so shake and treatment don't compound into mush (P40).\n")
 
     fams = ", ".join(f"**{f}** ({'/'.join(T['family_vocabulary'][f])})"
                      for f in T["texture_families"])

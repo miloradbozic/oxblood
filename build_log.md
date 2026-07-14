@@ -415,3 +415,22 @@ so fixes survive every re-render (Pillar 2).
 Refinements left: fill isn't fully stable under shot reservation (greedy
 recent-list cascade); pin-by-timeline breaks if cut density changes; scopes
 beyond `video` (the `always`-scope Taste Profile) not yet wired.
+
+## reinvention branch — compiler refinements (treatment.py + compile_treatment.py) ✅
+Closed the three refinements the compiler commits flagged:
+- **Detonation suitability weights content bucket** (was: climax resolved to a
+  `place` shot on composition alone). A hero's fitness to detonate a peak is now
+  `hero_index + bucket_bonus` (performance +0.08, action +0.05, texture 0,
+  place −0.05) — a detonation is a moment of presence, not a pretty still. The
+  climax on the test pair moved #167 (`place`) → **#34 (`performance`)**, still
+  escalating (best suitability on the final drop, P7/P28).
+- **Confident-hold / pre-drop-hold dedup (P31 vs P10).** Two holds could land in
+  one section (the confident-hold section was also the drop's pre-drop section),
+  and the earlier naive fix made the confident hold vanish. Fix is upstream:
+  `plan_holds` never elects a pre-drop section for the confident hold; the
+  compiler also guards it. Result: both drops get their pre-drop hold AND the
+  confident hold survives in a valid calm section (2:09).
+- **P40 shake-caps-effects.** treatment.py now measures median library stability;
+  when < 0.5 (handheld-leaning) it halves every section's effect budget so shake
+  and treatment don't compound into mush, and TREATMENT.md says so. On the stable
+  LV film the cap doesn't fire (median stability well above 0.5), as intended.
