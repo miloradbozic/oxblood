@@ -136,14 +136,15 @@ class Compiler:
         """List of slots (beat-index ranges) tagged with their section + kind.
         kind is one of: fill, detonation, predrop_hold, confident_hold."""
         # which sections are drops -> the section BEFORE each gets a pre-drop hold
-        drop_secs = {i for i, s in enumerate(self.sections) if s["label"] == "drop"}
+        # a `peak` is a synthesized pseudo-drop (R3): P10/P11 re-anchor onto it.
+        drop_secs = {i for i, s in enumerate(self.sections)
+                     if s["label"] in ("drop", "peak")}
         predrop_secs = {i - 1 for i in drop_secs if i - 1 >= 0}
         conf = self.T["holds"]["confident"]
-        conf_sec = conf["section"] if conf else -1
+        conf_secs = set(conf.get("sections", [conf["section"]])) if conf else set()
         # dedup: the inviolable pre-drop hold (P10) owns a section that also
         # wants the confident hold (P31) — don't stack two holds in one section.
-        if conf_sec in predrop_secs:
-            conf_sec = -1
+        conf_secs -= predrop_secs
         deton_sec = {d["section"]: d["shot"]
                      for d in self.T["heroes"]["detonations"]}
 
@@ -165,7 +166,7 @@ class Compiler:
             i = a
 
             # confident hold (P31): one ~8s slot at the section start
-            if si == conf_sec:
+            if si in conf_secs:
                 hold_beats = max(2, int(round(8.0 / self.beat_period)))
                 j = min(a + hold_beats, b)
                 points.append(j)
@@ -200,7 +201,7 @@ class Compiler:
                     kind = "detonation"
                 elif hold_start is not None and p0 >= hold_start:
                     kind = "predrop_hold"
-                elif si == conf_sec and k == 0:
+                elif si in conf_secs and k == 0:
                     kind = "confident_hold"
                 seg_e = float(np.mean(self.energy[p0:p1])) if p1 > p0 else sec["energy"]
                 slots.append(dict(t0=self.beats[p0], t1=self.beats[p1], si=si,

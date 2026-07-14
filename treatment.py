@@ -23,8 +23,10 @@ import sys
 
 # cut density by structure label — beats per cut (P8 varies within; this is the
 # section's baseline). Mirrors sequence.py so the compiler stays consistent.
+# `peak`/`floor` are the synthesized-structure labels (R3): a pseudo-peak cuts
+# SLOWER than a real drop (the cut floor rises when there's no drop to detonate).
 CUT_BEATS = {"drop": 2, "high": 4, "mid": 6, "low": 8, "build": "accel",
-             "intro": 8, "outro": 8}
+             "intro": 8, "outro": 8, "peak": 4, "floor": 8}
 
 # content-bucket targets per section type (P4), ±15% tolerance. Values are
 # percentages performance / action / texture / place.
@@ -36,11 +38,16 @@ BUCKETS = {
     "low":   (35, 20, 25, 20),
     "intro": (10, 20, 30, 40),
     "outro": (20, 15, 25, 40),
+    "peak":  (45, 30, 15, 10),
+    "floor": (30, 20, 25, 25),
 }
 
 # effect budget: fraction of cuts that may carry a non-grade effect (P29/P34).
+# Synthesized-structure sections (peak/floor) keep effects near zero — R3 says
+# the form is carried by the arc and holds, not effects.
 EFFECT_BUDGET = {"drop": 0.50, "high": 0.30, "build": 0.35,
-                 "mid": 0.15, "low": 0.12, "intro": 0.10, "outro": 0.15}
+                 "mid": 0.15, "low": 0.12, "intro": 0.10, "outro": 0.15,
+                 "peak": 0.10, "floor": 0.0}
 
 # colour arc ramp (P20): energy tier -> section grade. One arc, cold->punchy,
 # every point staying inside the footage palette. Grades exist in effects.py.
@@ -127,7 +134,7 @@ def assign_heroes(sections, shots):
     heroes = sorted((s for s in shots if s["is_hero"]),
                     key=lambda s: -deton_score(s))
     peaks = [(i, s) for i, s in enumerate(sections)
-             if s["label"] in ("drop", "high")]
+             if s["label"] in ("drop", "high", "peak")]
     if not peaks or not heroes:
         return {"detonations": [], "climax_hero": None, "reserve": []}
 
@@ -196,28 +203,38 @@ def find_bookend(footage, duration_hint):
                     "close on it (P27)"}
 
 
-def plan_holds(sections, shots):
-    # pre-drop hold (P10): the 2 bars before each drop are one calm shot.
+def plan_holds(sections, shots, synthesized=False):
+    # pre-drop hold (P10): the 2 bars before each drop (or pseudo-peak) are one
+    # calm shot. Synthesized structure re-anchors P10 onto pseudo-peaks (R3).
+    anchor = ("drop", "peak") if synthesized else ("drop",)
     pre = [{"before_drop_at": s["start"], "bars": 2,
             "note": "one unbroken calm shot with rising tension (P10)"}
-           for s in sections if s["label"] == "drop"]
-    # confident hold (P31): longest calm section gets a >=8s held shot — but not
-    # a section that already owns the inviolable pre-drop hold (P10), or the two
-    # holds would collide in one section.
+           for s in sections if s["label"] in anchor]
+    # confident hold (P31): the calmest sustained section gets a >=8s held shot,
+    # but never a section that already owns the pre-drop hold (P10). When the
+    # structure is synthesized, R3 makes the confident hold mandatory TWICE — it
+    # becomes a primary form-carrier, not a single flourish.
     predrop = {i - 1 for i, s in enumerate(sections)
-               if s["label"] == "drop" and i - 1 >= 0}
+               if s["label"] in anchor and i - 1 >= 0}
     lows = [(i, s) for i, s in enumerate(sections)
-            if s["label"] in ("low", "mid") and i not in predrop]
+            if s["label"] in ("low", "mid", "floor") and i not in predrop]
     long_enough = [s for s in shots if s["duration"] >= 8 and s["stability"] >= 0.6
                    and not s["junk"]]
-    confident = None
+    cands = [x["index"] for x in
+             sorted(long_enough, key=lambda x: -x["duration"])[:3]]
+    confident, confident_sections = None, []
     if lows and long_enough:
-        i, s = max(lows, key=lambda p: p[1]["end"] - p[1]["start"])
-        confident = {"section": i, "min_seconds": 8,
-                     "candidate_shots": [x["index"] for x in
-                                         sorted(long_enough, key=lambda x: -x["duration"])[:3]],
+        by_len = sorted(lows, key=lambda p: -(p[1]["end"] - p[1]["start"]))
+        want = 2 if synthesized else 1
+        for i, s in by_len[:want]:
+            confident_sections.append(i)
+        confident = {"section": confident_sections[0], "min_seconds": 8,
+                     "sections": confident_sections,
+                     "candidate_shots": cands,
                      "note": "hold one shot >=8s — the moment that says someone "
-                             "chose this (P31)"}
+                             "chose this (P31)"
+                             + (" — mandatory x2, carrying the form (R3)"
+                                if synthesized else "")}
     return {"pre_drop": pre, "confident": confident}
 
 
@@ -243,8 +260,16 @@ def generate(audio, footage, seed=0):
     shots = footage["shots"]
     usable = [s for s in shots if not s["junk"]]
     sections = audio["sections"]
+    structure = audio.get("structure", {"synthesized": False, "has_drop": True})
+    synth = structure.get("synthesized", False)
 
     strat_key, strat_text = choose_strategy(shots, usable)
+    if synth:
+        # R3: honesty first — the plan declares it is carried by color/patience.
+        strat_text = ("**No drop detected — this edit is carried by color and "
+                      "patience (R3).** Peaks are pseudo-elected by energy; the "
+                      "palette arc and two confident holds carry the form, and "
+                      "effects stay near zero. ") + strat_text
     families = choose_families(strat_key, usable)
     bookend = find_bookend(footage, audio["duration"])
     motif = elect_motif(footage, bookend["cluster"] if bookend else -1)
@@ -257,12 +282,17 @@ def generate(audio, footage, seed=0):
     if p40:
         for s in intents:
             s["effect_budget"] = round(s["effect_budget"] * 0.5, 3)
+    # R3: with no drop, the arc is the form — hold effects to near zero.
+    if synth:
+        for s in intents:
+            s["effect_budget"] = round(min(s["effect_budget"], 0.1) * 0.5, 3)
 
     return {
         "song": audio["song"], "video": footage["video"],
         "duration": audio["duration"], "tempo": audio["tempo"],
         "seed": seed,
         "strategy": {"key": strat_key, "text": strat_text},
+        "structure": structure,
         "median_stability": round(med_stab, 3),
         "shake_cap": p40,
         "texture_families": families,
@@ -271,7 +301,7 @@ def generate(audio, footage, seed=0):
         "heroes": assign_heroes(sections, shots),
         "motif": motif,
         "bookend": bookend,
-        "holds": plan_holds(sections, shots),
+        "holds": plan_holds(sections, shots, synthesized=synth),
         "sections": intents,
     }
 
@@ -338,7 +368,8 @@ def render_md(T):
                  f"{p['bars']} bars, {p['note']}")
     if ho["confident"]:
         c = ho["confident"]
-        L.append(f"- **Confident hold** in section {c['section']}: "
+        secs = ", ".join(str(x) for x in c.get("sections", [c["section"]]))
+        L.append(f"- **Confident hold** in section(s) {secs}: "
                  f"{c['note']} (candidates "
                  f"{', '.join('#'+str(x) for x in c['candidate_shots'])})")
     L.append("")

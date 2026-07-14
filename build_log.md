@@ -434,3 +434,31 @@ Closed the three refinements the compiler commits flagged:
   when < 0.5 (handheld-leaning) it halves every section's effect budget so shake
   and treatment don't compound into mush, and TREATMENT.md says so. On the stable
   LV film the cap doesn't fire (median stability well above 0.5), as intended.
+
+## reinvention branch — R3 structure synthesis / no-drop degrade path ✅
+The robustness centerpiece (spec Gen 10 R3, Gen 11 S3): a song with no drop
+(ambient / lo-fi) must degrade into a coherent "carried by color and patience"
+edit, not confidently fake a peak. Before this, `detect_structure` ALWAYS tagged
+the hottest 4-beat run as a `drop` — a flat track got a fake drop.
+- **analyze_audio.py — confidence gate.** After segmentation, measure the drop's
+  *prominence* = (peak_energy − median_energy)/peak. A real drop stands clearly
+  above the song (Easy,Easy = 0.50); below DROP_PROMINENCE (0.18, and requiring a
+  sustained ≥4-beat peak) there is no drop. The analysis JSON now carries a
+  top-level `structure {synthesized, confidence, has_drop, note}`.
+- **Pseudo-structure (R3).** When not confident: elect the most intense ~25% of
+  segments as `peak` (pseudo-drop-equivalents the grammar re-anchors P10/P11 onto)
+  and the calmest as `floor`; the color arc still travels across the rest.
+- **treatment.py adapts.** Strategy text leads with the honest R3 line; `peak`
+  cuts at 4 beats not 2 (cut floor rises); effect budgets collapse to ≈0; the
+  confident hold (P31) becomes mandatory ×2 (a primary form-carrier); heroes
+  detonate on pseudo-peaks; pre-drop holds re-anchor before pseudo-peaks.
+- **compile_treatment.py** treats `peak` like `drop` for pre-drop-hold anchoring
+  and honours multiple confident-hold sections.
+- **Verified on a synthesized 80s ambient track** (drone + faint 120bpm ticks,
+  flat energy): correctly flagged SYNTHESIZED (confidence 0.072); treatment
+  announced "No drop detected — carried by color and patience"; compiled to **34
+  slow cuts** (vs 124 on the drop track — floor rose), **effects ≈ 0** (1 slow on
+  the pre-drop hold), contiguous & beat-aligned (max_gap 0), climax #34 on the
+  pseudo-peak, confident hold in the floor section. A 20s window rendered to valid
+  360p video (frames well-exposed, brightness 160/131). Regression: Easy,Easy
+  still detects its drop (confidence 0.50) — real edit byte-identical to before.
