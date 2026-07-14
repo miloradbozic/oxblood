@@ -39,6 +39,37 @@ def flatten_families(treatment):
     return vocab
 
 
+def amend_treatment(T, op, shots_by_index):
+    """Apply one prompt-amendment op to treatment dict T IN PLACE. Returns a
+    shot index to reserve (or None). Shared by the compiler and the P42 diff
+    preview so a re-render and its consent diff are computed the same way."""
+    f = op["field"]
+    if f == "effect_budget":
+        for s in T["sections"]:
+            if op["labels"] is None or s["label"] in op["labels"]:
+                s["effect_budget"] = round(s["effect_budget"] * op["factor"], 3)
+    elif f == "grade":
+        for s in T["sections"]:
+            if op["labels"] is None or s["label"] in op["labels"]:
+                s["grade"] = op["grade"]
+    elif f == "texture_families":
+        T["texture_families"] = op["value"]
+        T["family_vocabulary"] = {x: FAMILIES[x] for x in op["value"]}
+    elif f == "climax_bucket":
+        heroes = [s for s in shots_by_index.values() if s.get("is_hero")]
+        pool = [h for h in heroes if h["bucket"] == op["value"]] or heroes
+        if pool:
+            best = max(pool, key=lambda h: h["hero_index"])
+            for d in T["heroes"]["detonations"]:
+                if (d.get("role") == "climax"
+                        or d["shot"] == T["heroes"]["climax_hero"]):
+                    d.update(shot=best["index"], bucket=best["bucket"],
+                             hero_index=best["hero_index"])
+            T["heroes"]["climax_hero"] = best["index"]
+            return best["index"]
+    return None
+
+
 def wchoice(rng, options):
     total = sum(w for _, w in options)
     if total <= 0:
@@ -106,29 +137,11 @@ class Compiler:
                 self._amend(op)
 
     def _amend(self, op):
-        f = op["field"]
-        if f == "effect_budget":
-            for s in self.tsec:
-                if op["labels"] is None or s["label"] in op["labels"]:
-                    s["effect_budget"] = round(s["effect_budget"] * op["factor"], 3)
-        elif f == "grade":
-            for s in self.tsec:
-                if op["labels"] is None or s["label"] in op["labels"]:
-                    s["grade"] = op["grade"]
-        elif f == "texture_families":
-            self.T["texture_families"] = op["value"]
-            self.T["family_vocabulary"] = {x: FAMILIES[x] for x in op["value"]}
-            self.vocab = flatten_families(self.T)
-        elif f == "climax_bucket":
-            heroes = [s for s in self.shots.values() if s.get("is_hero")]
-            pool = [h for h in heroes if h["bucket"] == op["value"]] or heroes
-            best = max(pool, key=lambda h: h["hero_index"])
-            for d in self.T["heroes"]["detonations"]:
-                if d.get("role") == "climax" or d["shot"] == self.T["heroes"]["climax_hero"]:
-                    d.update(shot=best["index"], bucket=best["bucket"],
-                             hero_index=best["hero_index"])
-            self.T["heroes"]["climax_hero"] = best["index"]
-            self.reserved_shots.add(best["index"])
+        reserved = amend_treatment(self.T, op, self.shots)
+        self.tsec = self.T["sections"]          # mutated in place
+        self.vocab = flatten_families(self.T)   # families may have changed
+        if reserved is not None:
+            self.reserved_shots.add(reserved)
 
     # ---- slot grid -----------------------------------------------------------
 

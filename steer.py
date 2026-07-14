@@ -176,6 +176,9 @@ def main():
     pr = sub.add_parser("prompt", help="natural-language steer")
     pr.add_argument("text")
     pr.add_argument("--scope", default="video")
+    pr.add_argument("--treatment", default="treatment.json",
+                    help="base treatment for the P42 consent diff")
+    pr.add_argument("--footage", default="footage_model.json")
 
     sub.add_parser("list", help="show the ledger")
     sub.add_parser("clear", help="wipe the ledger")
@@ -236,6 +239,18 @@ def main():
         for op in ops:
             add(led, args.ledger, "prompt", args.text, args.scope, op)
         print(f"[steer] +{len(ops)} op(s) from \"{args.text}\": {note}")
+        # P42: a global redirect must show its Treatment diff (consent). Show it
+        # now, at prompt time, if the treatment + footage are available.
+        if os.path.exists(args.treatment) and os.path.exists(args.footage):
+            try:
+                import json as _json
+                import treatment_diff
+                base = _json.load(open(args.treatment))
+                foot = _json.load(open(args.footage))
+                text, _ = treatment_diff.render_diff(base, led, foot)
+                print(text)
+            except Exception as ex:                    # diff is advisory, never fatal
+                print(f"[steer] (diff preview unavailable: {ex})")
         return
 
 

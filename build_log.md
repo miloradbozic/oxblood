@@ -462,3 +462,24 @@ the hottest 4-beat run as a `drop` — a flat track got a fake drop.
   pseudo-peak, confident hold in the floor section. A 20s window rendered to valid
   360p video (frames well-exposed, brightness 160/131). Regression: Easy,Easy
   still detects its drop (confidence 0.50) — real edit byte-identical to before.
+
+## reinvention branch — P42 diff-as-consent (treatment_diff.py + steer.py) ✅
+The spec's consent mechanism (P42, S4): a global redirect must show its Treatment
+diff BEFORE it spends a render — non-optional.
+- **Refactor first:** pulled the compiler's amendment logic into a shared
+  `amend_treatment(T, op, shots)` so a re-render and its consent diff are computed
+  the exact same way (one source of truth). Compiler._amend now calls it;
+  verified the ledger flow is unchanged (smear+glitch restyle still re-dresses,
+  climax prompt still resolves).
+- **treatment_diff.py:** deep-copies the base Treatment, applies the ledger's
+  prompt-amendments, prints the human-readable changed lines — texture families
+  (P22), per-section grade (P20) and effect budget (P29), climax hero (P7/P11).
+  Pins/bans are local overrides, summarised not diffed. Also does
+  `--to other_treatment.json` for restyle diffs; "no Treatment fields change"
+  when nothing moves.
+- **steer.py** now shows the cumulative P42 diff automatically the moment a prompt
+  is recorded — consent is felt at prompt time, not discovered after a render.
+- **Verified:** "less glitch in the verses, black and white verses" prints exactly
+  the grade cool/bleach→mono and budget 12%→6% / 15%→8% deltas on the affected
+  sections and nothing else; a climax prompt resolving to the already-chosen hero
+  shows no climax change; bans surface as a count.
