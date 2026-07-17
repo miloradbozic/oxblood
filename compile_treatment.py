@@ -282,6 +282,13 @@ class Compiler:
             words = [dict(donor, t0=a, t1=b, kind="word_sync",
                           note=region.get("note", "word-sync"))
                      for a, b in zip(times[:-1], times[1:])]
+            for j, w in enumerate(words):        # owner-named shots / in-points
+                shots_ov = region.get("shots")
+                ins_ov = region.get("in_points")
+                if shots_ov and j < len(shots_ov):
+                    w["shot_override"] = shots_ov[j]
+                if ins_ov and j < len(ins_ov):
+                    w["in_override"] = ins_ov[j]
             rebuilt[insert_at:insert_at] = words
             slots = sorted(rebuilt, key=lambda s: s["t0"])
         return slots
@@ -362,12 +369,17 @@ class Compiler:
                 shot = self._named_shot(self.T["holds"]["confident"]["candidate_shots"], D)
                 why = "confident hold >=8s (P31)"
             elif sl["kind"] == "word_sync":
-                bucket = self.sample_bucket(si)
-                shot = self.pick_fill_shot(sl["energy"], D, bucket)
-                if shot is None:
-                    shot = self._calm_shot(D)
-                why = (f"word-sync cut (you) — \"{sl.get('note', '')}\"; "
-                       "on the vocal, clean cut")
+                if sl.get("shot_override") is not None:
+                    shot = self.shots[sl["shot_override"]]
+                    why = (f"held scene (you) — \"{sl.get('note', '')}\"; "
+                           "your cut grid, your shot")
+                else:
+                    bucket = self.sample_bucket(si)
+                    shot = self.pick_fill_shot(sl["energy"], D, bucket)
+                    if shot is None:
+                        shot = self._calm_shot(D)
+                    why = (f"word-sync cut (you) — \"{sl.get('note', '')}\"; "
+                           "on the vocal, clean cut")
             elif k == 0 and bookend:
                 shot = self.shots[bookend["open_shot"]]
                 why = "bookend open (P27)"
@@ -406,6 +418,9 @@ class Compiler:
                 effect, need = "cut", D
             need = min(need, shot["duration"])
             in_pt = pick_inpoint(shot, need, self.rng, land_peak=land_peak)
+            if sl.get("in_override") is not None:      # owner-fixed in-point
+                in_pt = min(max(sl["in_override"], shot["start"]),
+                            shot["end"] - need)
 
             # ---- Pillar 2: a pin overrides the resolved cut (precedence) ----
             # Match the slot that CONTAINS the pinned moment (robust when cut

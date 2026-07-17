@@ -599,3 +599,14 @@ manda / rina). New capability chain:
   regression: unbound `led`).
 Renders: out_song2_v3.mp4. Note: whisper transcript is a new analysis surface
 (lyrics_words.json) — future prompts can reference lyrics by text.
+
+## reinvention branch — held-scene op (cutpoints + shot/in-point overrides) ✅
+Owner request (in Serbian): the girl close-up starting ~1:06 must hold uncut
+until the SECOND "rounded synth" beep. Located the synth by spectral signature
+(592->937 Hz sustained motif at 68.9s and repeating at 72.54s — identical
+fingerprint), confirmed the scene is shot #2 via frame check. `cutpoints` op
+extended with optional per-sub-slot `shots` / `in_points` overrides: the owner
+can now name WHICH shot fills their cut grid and from which source in-point.
+Result: one 5.57s held slot (66.97->72.54) on shot #2 with its original
+in-point, out-cut landing exactly on the second synth (already a beat-grid
+boundary); miris-mandarine word-sync untouched. out_song2_v4.mp4.

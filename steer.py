@@ -251,6 +251,10 @@ def main():
     cu = sub.add_parser("cuts", help="word-sync cut points (owner beats the beat grid)")
     cu.add_argument("--times", required=True,
                     help="comma-separated timeline seconds, e.g. 47.48,48.17,48.31")
+    cu.add_argument("--shots", default=None,
+                    help="optional comma-separated shot index per sub-slot")
+    cu.add_argument("--in-points", default=None,
+                    help="optional comma-separated source in-point per sub-slot")
     cu.add_argument("--note", default="word-sync cuts")
     cu.add_argument("--scope", default="video")
 
@@ -352,6 +356,10 @@ def main():
             print("[steer] cuts needs at least 2 times"); sys.exit(1)
         op = {"type": "cutpoints", "times": [round(t, 3) for t in times],
               "note": args.note}
+        if args.shots:
+            op["shots"] = [int(x) for x in args.shots.split(",")]
+        if args.in_points:
+            op["in_points"] = [float(x) for x in args.in_points.split(",")]
         path = store_for(args.scope)
         store = load(path)
         e = add(store, path, "manual", None, args.scope, op)
