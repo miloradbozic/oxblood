@@ -577,3 +577,25 @@ First fully-steered edit on brand-new assets (song2.mp3 1:59 + video2.mp4
   word; hold quality is only the grammar's.
 - **Parser fix:** "black and white" negation — "don't want B&W / colored" now
   parses as keep_color instead of a mono request.
+
+## reinvention branch — word-level lyric sync (lyrics + cutpoints op) ✅
+Owner asked for syllable cuts on "Miris mandarine" (mi long / ris blink /
+manda / rina). New capability chain:
+- **Lyric location:** faster-whisper (small, int8, sr) with word_timestamps on
+  song2.mp3 -> 143 words with times (lyrics_words.json); found "Miris" 47.58-
+  48.30 / "mandarine" 48.30-48.98 (lang prob 1.00). Syllable boundaries snapped
+  to librosa vocal onsets, chosen to shape the requested rhythm: 0.70s / 0.14s
+  (3-frame blink) / 0.33s / 0.33s — every cut on a real onset, first cut lands
+  just before the 'M' (P13 anticipatory).
+- **New ledger op `cutpoints`** (steer.py `cuts --times ... --note ...`): owner
+  cut times that REPLACE the beat grid inside their region — edge fill slots
+  truncate, interior beat boundaries drop, exactly N word_sync slots insert
+  (clean cuts, distinct fill-picked people shots, provenance cites the note).
+  First attempt ADDED to the grid (5 slots — a beat boundary survived inside
+  "mi"); fixed to replacement semantics. Precedence extended: owner's grid >
+  beat grid, but the region edges still land back on the beat grid.
+- Verified in edl: exactly 4 word_sync slots, 4 distinct shots, timeline
+  contiguous. Also fixed steer.py `cuts` branch store loading (profile-refactor
+  regression: unbound `led`).
+Renders: out_song2_v3.mp4. Note: whisper transcript is a new analysis surface
+(lyrics_words.json) — future prompts can reference lyrics by text.

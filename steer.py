@@ -248,6 +248,12 @@ def main():
     b.add_argument("--section", default=None)
     b.add_argument("--scope", default="video")
 
+    cu = sub.add_parser("cuts", help="word-sync cut points (owner beats the beat grid)")
+    cu.add_argument("--times", required=True,
+                    help="comma-separated timeline seconds, e.g. 47.48,48.17,48.31")
+    cu.add_argument("--note", default="word-sync cuts")
+    cu.add_argument("--scope", default="video")
+
     pr = sub.add_parser("prompt", help="natural-language steer")
     pr.add_argument("text")
     pr.add_argument("--scope", default="video",
@@ -338,6 +344,20 @@ def main():
         e = add(store, path, "manual", None, args.scope, op)
         print(f"[steer] +#{e['id']} {op['pin']} pin @{args.at}s -> shot #{op['shot']}"
               + (" (snapshotted)" if "cut" in op else ""))
+        return
+
+    if args.cmd == "cuts":
+        times = sorted(float(x) for x in args.times.split(","))
+        if len(times) < 2:
+            print("[steer] cuts needs at least 2 times"); sys.exit(1)
+        op = {"type": "cutpoints", "times": [round(t, 3) for t in times],
+              "note": args.note}
+        path = store_for(args.scope)
+        store = load(path)
+        e = add(store, path, "manual", None, args.scope, op)
+        durs = ", ".join(f"{times[i+1]-times[i]:.2f}s" for i in range(len(times)-1))
+        print(f"[steer] +#{e['id']} word-sync: {len(times)-1} cuts "
+              f"({durs}) — \"{args.note}\"")
         return
 
     if args.cmd == "ban":

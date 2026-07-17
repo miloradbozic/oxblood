@@ -145,6 +145,7 @@ class Compiler:
         #     project's ledger on top, so a video-scope prompt overrides a
         #     standing preference on the same field. ---
         self.banned_shots, self.banned_effects, self.pins = set(), set(), []
+        self.cut_regions = []
         self.matched_pins = set()
         self._apply_ledger(profile or {"entries": []})
         self._apply_ledger(ledger or {"entries": []})
@@ -154,6 +155,8 @@ class Compiler:
             op = e["op"]
             if op["type"] == "pin":
                 self.pins.append(op)   # a pin fixes a MOMENT, not the shot everywhere
+            elif op["type"] == "cutpoints":
+                self.cut_regions.append(op)
             elif op["type"] == "ban":
                 if "shot" in op:
                     self.banned_shots.add(op["shot"])
@@ -251,6 +254,36 @@ class Compiler:
         if self.duration - self.beats[-1] > 0.15:
             slots.append(dict(t0=self.beats[-1], t1=self.duration, si=len(self.sections) - 1,
                               label="outro", energy=self.energy[-1] * 0.5, kind="fill"))
+
+        # --- Pillar 2: owner word-sync cutpoints REPLACE the beat grid -------
+        # Inside the region the owner's times are the only cut boundaries:
+        # partially-overlapping fill slots are truncated at the region edges,
+        # interior beat boundaries are removed, and exactly len(times)-1
+        # `word_sync` slots are inserted (one shot per syllable).
+        for region in self.cut_regions:
+            times = sorted(region["times"])
+            r0, r1 = times[0], times[-1]
+            donor = next((s for s in slots
+                          if s["kind"] == "fill" and s["t0"] <= r0 < s["t1"]),
+                         slots[0])
+            rebuilt = []
+            for sl in slots:
+                if sl["kind"] != "fill" or sl["t1"] <= r0 + 0.02 \
+                   or sl["t0"] >= r1 - 0.02:
+                    rebuilt.append(sl)               # untouched
+                    continue
+                if sl["t0"] < r0 - 0.04:             # left edge fragment
+                    rebuilt.append(dict(sl, t1=r0))
+                if sl["t1"] > r1 + 0.04:             # right edge fragment
+                    rebuilt.append(dict(sl, t0=r1))
+                # interior of the region is dropped — owner's grid replaces it
+            insert_at = next((i for i, s in enumerate(rebuilt)
+                              if s["t0"] >= r1 - 0.04), len(rebuilt))
+            words = [dict(donor, t0=a, t1=b, kind="word_sync",
+                          note=region.get("note", "word-sync"))
+                     for a, b in zip(times[:-1], times[1:])]
+            rebuilt[insert_at:insert_at] = words
+            slots = sorted(rebuilt, key=lambda s: s["t0"])
         return slots
 
     # ---- shot selection ------------------------------------------------------
@@ -328,6 +361,13 @@ class Compiler:
             elif sl["kind"] == "confident_hold":
                 shot = self._named_shot(self.T["holds"]["confident"]["candidate_shots"], D)
                 why = "confident hold >=8s (P31)"
+            elif sl["kind"] == "word_sync":
+                bucket = self.sample_bucket(si)
+                shot = self.pick_fill_shot(sl["energy"], D, bucket)
+                if shot is None:
+                    shot = self._calm_shot(D)
+                why = (f"word-sync cut (you) — \"{sl.get('note', '')}\"; "
+                       "on the vocal, clean cut")
             elif k == 0 and bookend:
                 shot = self.shots[bookend["open_shot"]]
                 why = "bookend open (P27)"
