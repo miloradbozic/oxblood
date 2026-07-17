@@ -67,6 +67,27 @@ def amend_treatment(T, op, shots_by_index):
                              hero_index=best["hero_index"])
             T["heroes"]["climax_hero"] = best["index"]
             return best["index"]
+    elif f == "keep_color":
+        # "I want it colored": remap desaturating grades to colour-preserving
+        # ones, keeping the arc's cold->warm direction (P20) intact.
+        remap = {"mono": "warm", "bleach": "cool", "bw": "warm"}
+        for s in T["sections"]:
+            s["grade"] = remap.get(s["grade"], s["grade"])
+        for a in T["palette"]["arc"]:
+            a["grade"] = remap.get(a["grade"], a["grade"])
+        # drop the B&W smear family if present (wobble_color stays available)
+        if "mono_smear" in T["texture_families"]:
+            fams = [x for x in T["texture_families"] if x != "mono_smear"]
+            if "bloom" not in fams:
+                fams.append("bloom")
+            T["texture_families"] = fams
+            T["family_vocabulary"] = {x: FAMILIES[x] for x in fams}
+    elif f == "people_only":
+        # "just him solo, her solo, both of them": fills draw only from
+        # people buckets; texture/place drop out of the interleave (P4).
+        for s in T["sections"]:
+            s["bucket_pct"] = {"performance": 70, "action": 30,
+                               "texture": 0, "place": 0}
     return None
 
 
@@ -392,18 +413,34 @@ class Compiler:
                       f"fell outside the timeline — not applied.", file=sys.stderr)
         return edl
 
+    def _not_banned(self, pool):
+        """Bans beat the Treatment (precedence law) — reserved slots included."""
+        return [s for s in pool if s["index"] not in self.banned_shots]
+
     def _calm_shot(self, need_len):
-        cand = [s for s in self.usable if s["duration"] >= need_len * 0.5
-                and s["stability"] >= 0.55 and s["index"] not in self.reserved_shots]
+        """Calmest suitable non-banned shot. When a ban empties the pool we
+        RELAX the quality bar (stability, then length) rather than violate the
+        ban — a ban is the owner's word; hold quality is only the grammar's."""
+        cand = self._not_banned(
+            [s for s in self.usable if s["duration"] >= need_len * 0.5
+             and s["stability"] >= 0.55 and s["index"] not in self.reserved_shots])
         cand.sort(key=lambda s: s["motion_norm"])      # calmest first
-        return cand[0] if cand else max(self.usable, key=lambda s: s["duration"])
+        if cand:
+            return cand[0]
+        relaxed = self._not_banned(
+            sorted(self.usable, key=lambda s: -s["duration"]))
+        if relaxed:
+            return relaxed[0]
+        return max(self.usable, key=lambda s: s["duration"])  # nothing else left
 
     def _named_shot(self, ids, need_len):
         for i in ids:
             s = self.shots.get(i)
-            if s and s["duration"] >= need_len * 0.5:
+            if s and s["duration"] >= need_len * 0.5 \
+               and i not in self.banned_shots:
                 return s
-        return max(self.usable, key=lambda s: s["duration"])
+        # every named candidate banned/short -> longest calm non-banned shot
+        return self._calm_shot(need_len)
 
 
 def main():

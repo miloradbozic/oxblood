@@ -553,3 +553,27 @@ surfaces the spec calls for.
   +render with cached analysis; `--section 11` mapped to 184–203s and rendered;
   `why --at`/`--kind` read provenance; the climax frame is a face-forward
   performance shot (#34) in the marble set — the hero economy materialised.
+
+## reinvention branch — second real-world pair + steering session (song2/video2) ✅
+First fully-steered edit on brand-new assets (song2.mp3 1:59 + video2.mp4
+1572x1080, a dark BLKN performance video; thin 1.4x footage ratio).
+- **Adaptive reads confirmed:** strategy flipped to `presence` (59% faces),
+  families to {mono_smear, bloom} (shaky footage -> P40), no bookend claimed
+  (none exists), 17/83 shots junked. Whole loop raw-assets->film in 6m20s.
+- **Owner steering session (3 prompts + 3 bans):** "colored not B&W" -> new
+  `keep_color` amend (remaps desaturating grades mono->warm/bleach->cool across
+  the arc, drops the B&W smear family) + wobble ban; "more effects on the drop"
+  -> drop budget x1.4; "only him/her/both" -> new `people_only` amend (fills
+  restricted to performance/action buckets). Letter-card shots (#0 #1 #82)
+  found via cluster+dark-text signature, confirmed on a contact sheet (F1
+  dialogue), banned. Result: banned shots absent, saturation x5 (2.5->12.5),
+  open/climax land on people. P42 diff shown before each re-render.
+- **Bug found & fixed — ban precedence in reserved slots:** confident/pre-drop
+  holds picked from Treatment-named candidates without checking bans; and the
+  `_not_banned` "never empty" fallback quietly un-banned when the ONLY
+  qualifying shot was banned (here: the only >=8s stable shot WAS the title
+  card). Fix: reserved-slot pickers filter bans first and RELAX quality bars
+  (stability, then length) rather than violate a ban — a ban is the owner's
+  word; hold quality is only the grammar's.
+- **Parser fix:** "black and white" negation — "don't want B&W / colored" now
+  parses as keep_color instead of a mono request.

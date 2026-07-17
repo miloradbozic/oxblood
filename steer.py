@@ -102,8 +102,30 @@ def parse_prompt(text):
         notes.append(f"scale effect budget x{factor}"
                      + (f" in {labels}" if labels else " everywhere"))
 
-    # 3. grade shifts
-    if "black and white" in t or "b&w" in t or "mono" in t or "monochrome" in t:
+    # 3a. colour intent — NEGATED B&W ("don't want black and white", "colored",
+    #     "keep the color") must be checked BEFORE the B&W-request branch.
+    bw_mentioned = ("black and white" in t or "b&w" in t or "mono" in t
+                    or "monochrome" in t)
+    wants_color = ("colored" in t or "colour" in t or "in color" in t
+                   or "keep color" in t or "keep the color" in t
+                   or (bw_mentioned and less))
+    if wants_color:
+        ops.append({"type": "amend", "field": "keep_color"})
+        ops.append({"type": "ban", "effect": "wobble"})   # the B&W smear
+        notes.append("keep colour: desaturating grades remapped (mono->warm, "
+                     "bleach->cool), B&W smear banned")
+
+    # 3b. people-only ("just him solo / her solo / both of them", "people only")
+    if (("solo" in t and ("him" in t or "her" in t))
+            or "people only" in t or "only people" in t
+            or "both of them" in t):
+        ops.append({"type": "amend", "field": "people_only"})
+        notes.append("fills restricted to people shots (performance/action)")
+
+    # 3c. grade shifts
+    if wants_color:
+        pass                                   # colour intent already handled
+    elif "black and white" in t or "b&w" in t or "mono" in t or "monochrome" in t:
         labels = ["low", "mid"] if has(VERSE_WORDS) else None
         ops.append({"type": "amend", "field": "grade", "labels": labels, "grade": "mono"})
         notes.append("mono grade" + (f" in {labels}" if labels else " (all sections)"))
