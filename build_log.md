@@ -639,3 +639,23 @@ film answer is a voice-over hold on genuinely silent footage.
   in 0.5x slow-mo (4.1s source covers 7.15s timeline). out_song2_v6.mp4.
 Lip-stillness belongs in footage_model as a first-class per-shot feature
 (future: "talking" flag would also improve voice-over and B-roll picks).
+
+## reinvention branch — outro voice-over: silent-lips hold (lip-motion scan) ✅
+Owner: "music stops but he still talks — same scene, lips not moving." The
+film answer (no generative lip-editing in this pipeline): hold footage where
+nobody talks, so the voice reads as voice-over.
+- **Lip-motion scanner**: YuNet mouth-corner landmarks -> aligned mouth crops
+  across sampled frames -> temporal mean-abs-diff per shot. Findings: the
+  embrace hero #48 is lip-busy (45 — singing league), shot #12 is the stillest
+  by 2x (14). Beat death located at ~106s (bass-band collapse); voice continues
+  to ~111, pad tail to 118.56.
+- **Continuous-take discovery**: #12 (34.56-38.64) and #13 (38.64-40.16) are
+  one camera take the scene detector over-split — verified frame-by-frame
+  across the boundary. Owner in-points may now legally cross shot boundaries:
+  with `in_override` the compiler trusts the owner and clamps to the SOURCE
+  VIDEO (not the shot), keeping the RNG stream aligned via a dummy draw.
+- **The moment**: one 10.84s word_sync slot (107.717 -> 118.561, starts on the
+  beat after the music dies) — shot #12+#13 span at 0.5x slow (src 34.60-40.02),
+  ending the film on an unbroken slow-motion scene while the spoken outro
+  plays. Verified: same scene at 108.3/111.5/114.8/118.2, splice invisible.
+out_song2_v6.mp4.

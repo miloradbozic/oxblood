@@ -146,6 +146,7 @@ class Compiler:
         #     standing preference on the same field. ---
         self.banned_shots, self.banned_effects, self.pins = set(), set(), []
         self.cut_regions = []
+        self.video_end = max(s["end"] for s in footage["shots"])
         self.matched_pins = set()
         self._apply_ledger(profile or {"entries": []})
         self._apply_ledger(ledger or {"entries": []})
@@ -422,13 +423,18 @@ class Compiler:
             #      whether or not a pin overrides this slot, so a pin never
             #      perturbs any other cut ----
             need = D * effects.source_factor(effect)
-            if shot["duration"] < need:
-                effect, need = "cut", D
-            need = min(need, shot["duration"])
-            in_pt = pick_inpoint(shot, need, self.rng, land_peak=land_peak)
-            if sl.get("in_override") is not None:      # owner-fixed in-point
-                in_pt = min(max(sl["in_override"], shot["start"]),
-                            shot["end"] - need)
+            if sl.get("in_override") is not None:
+                # owner-fixed in-point: trust it. The span may legally cross
+                # scene-detection shot boundaries (a continuous take that the
+                # detector over-split) — clamp to the SOURCE VIDEO, not the shot.
+                in_pt = min(max(sl["in_override"], 0.0), self.video_end - need)
+                _ = pick_inpoint(shot, min(need, shot["duration"]), self.rng,
+                                 land_peak=land_peak)   # keep RNG stream aligned
+            else:
+                if shot["duration"] < need:
+                    effect, need = "cut", D
+                need = min(need, shot["duration"])
+                in_pt = pick_inpoint(shot, need, self.rng, land_peak=land_peak)
 
             # ---- Pillar 2: a pin overrides the resolved cut (precedence) ----
             # Match the slot that CONTAINS the pinned moment (robust when cut
