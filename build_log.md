@@ -623,3 +623,19 @@ agreed within one frame (Karmin @81.76 vs downbeat @81.804). in-point clamp
 gave a 0.08s splice overlap — invisible under the flash transition.
 out_song2_v5.mp4. Note: fills after a consumed region reshuffle (RNG stream);
 authored moments are exact.
+
+## reinvention branch — silent outro (lip-motion scan -> voice-over ending) ✅
+Owner: music dies at the end but the voice continues, and the on-screen ending
+showed moving lips — wanted one unbroken scene where nobody talks. Honest call:
+freezing lips on talking footage = generative-AI territory, out of scope; the
+film answer is a voice-over hold on genuinely silent footage.
+- **New perceptual probe — lip motion:** YuNet mouth-corner landmarks -> mouth
+  crop per sampled frame -> median inter-frame diff = lip-stillness score.
+  Verdict on the old ending (shot #48): motion 43-51 across the WHOLE 15s take,
+  no quiet window exists. Library scan ranked shot #12 4x stiller (11.9) than
+  anything else usable.
+- Ending rebuilt via cutpoints override: shot #12 (the two of them, her lips
+  closed, his face out of frame — nobody visibly talking) held 111.41->118.56
+  in 0.5x slow-mo (4.1s source covers 7.15s timeline). out_song2_v6.mp4.
+Lip-stillness belongs in footage_model as a first-class per-shot feature
+(future: "talking" flag would also improve voice-over and B-roll picks).
