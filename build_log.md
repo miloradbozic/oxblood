@@ -680,3 +680,13 @@ First generative-AI shot in the pipeline, isolated on its own branch.
   model + slot) would make this reproducible-by-reference; (3) this was the
   favourable case (near-still intimate two-shot); talking-head lip-sync removal
   on moving shots remains the hard version.
+
+## reinvention-gen — second gen swap: her camera-gaze, mouth closed ✅
+Same recipe as the whisper scene, now routine: slot at 38.73s (shot #52 — she
+opens her mouth mid-word at ~39.8s) -> scanned the source take for a
+closed-mouth camera-facing frame (113.2s), animated it via kling3_0_turbo
+("seductive gaze, lips closed, subtle sway"; declined the suggested IN THE DARK
+preset — literal generation preserves scene identity), spliced via source_file
+with the slot's existing flash+cool treatment. Scene identity held (set
+dressing intact). 4.5 credits (9 total spent, 91 left).
+gen_girl.mp4 md5 e3d76d81..., out_song2_gen.mp4 md5 a3f14241...
