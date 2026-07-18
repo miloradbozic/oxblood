@@ -1,10 +1,10 @@
 <!DOCTYPE html>
-<html lang="sr">
+<html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>OXBLOOD — montaža koja sluša</title>
-<meta name="description" content="Pošalji pesmu i materijal. Dobij režiran spot — rezovi na beat, plan kao od reditelja, izmene običnim rečenicama.">
+<title>OXBLOOD — editing that listens</title>
+<meta name="description" content="Send a song and raw footage. Get back a directed music video — cut on the beat, planned like a director, changed with plain sentences.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,600;0,800;1,400&family=IBM+Plex+Mono:wght@400;500&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
@@ -58,21 +58,21 @@ nav a:hover{color:var(--bone)}
 .btn-ghost{border:1px solid var(--line);color:var(--bone-dim)}
 .btn-ghost:hover{border-color:var(--ox);color:var(--bone)}
 
-/* beat timeline u pozadini hero-a */
+/* beat timeline behind the hero */
 .beatline{position:absolute;left:0;right:0;bottom:70px;height:64px;display:flex;align-items:flex-end;gap:0;padding:0 24px;opacity:.8}
 .beatline .tick{flex:1;height:100%;background:var(--line);margin:0 1px;border-radius:1px 1px 0 0;transform-origin:bottom;animation:pulse 2.043s infinite}
 .beatline .tick.drop{background:var(--ox)}
 @keyframes pulse{0%,100%{transform:scaleY(.35)}4%{transform:scaleY(1)}18%{transform:scaleY(.45)}}
 .beatline-label{position:absolute;bottom:36px;left:24px;font-family:var(--mono);font-size:.68rem;color:var(--bone-dim);letter-spacing:.14em}
 
-/* ---------- sekcije ---------- */
+/* ---------- sections ---------- */
 section{padding:110px 0;border-top:1px solid var(--line)}
 .sec-label{font-family:var(--mono);color:var(--ox-bright);font-size:.75rem;letter-spacing:.3em;text-transform:uppercase;margin-bottom:14px}
 h2{font-family:var(--serif);font-weight:600;font-size:clamp(1.8rem,4vw,2.8rem);line-height:1.15;margin-bottom:18px}
 h2 em{font-style:italic;color:var(--ox-bright)}
 .lead{color:var(--bone-dim);max-width:640px;font-size:1.05rem}
 
-/* koraci */
+/* steps */
 .steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:1px;background:var(--line);margin-top:56px;border:1px solid var(--line)}
 .step{background:var(--bg2);padding:34px 26px;position:relative}
 .step .n{font-family:var(--mono);color:var(--ox-bright);font-size:.75rem;letter-spacing:.2em}
@@ -110,23 +110,22 @@ h2 em{font-style:italic;color:var(--ox-bright)}
 .console .why{color:var(--bone)}
 .cursor{display:inline-block;width:8px;height:14px;background:var(--ox-bright);vertical-align:middle;animation:blink 1s infinite}
 
-/* ---------- primer / video ---------- */
-.player{margin-top:56px;position:relative;aspect-ratio:16/10;background:#000;border:1px solid var(--line);border-radius:4px;display:flex;align-items:center;justify-content:center;overflow:hidden}
-.player .film-edge{position:absolute;top:0;bottom:0;width:26px;background:repeating-linear-gradient(to bottom,transparent 0 10px,var(--line) 10px 22px)}
+/* ---------- example / video ---------- */
+.player{margin-top:56px;position:relative;background:#000;border:1px solid var(--line);border-radius:4px;overflow:hidden}
+.player .film-edge{position:absolute;top:0;bottom:0;width:26px;background:repeating-linear-gradient(to bottom,transparent 0 10px,var(--line) 10px 22px);z-index:2;pointer-events:none}
 .player .film-edge.l{left:0}.player .film-edge.r{right:0}
-.player .inner{text-align:center;padding:0 60px}
-.player .inner .big{font-family:var(--serif);font-style:italic;font-size:1.6rem;color:var(--bone-dim)}
-.player .inner .small{font-family:var(--mono);font-size:.75rem;color:var(--bone-dim);margin-top:12px;letter-spacing:.12em}
-/* Kad dobijes dozvolu izvodjaca, zameni .inner ovim:
-   <video controls poster="poster.jpg" style="width:100%;height:100%;object-fit:cover"><source src="spot.mp4" type="video/mp4"></video> */
+.player video{display:block;width:100%;height:auto;aspect-ratio:1048/720;object-fit:cover;background:#000}
+.player-caption{margin-top:18px;display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:10px}
+.player-caption .quote{font-family:var(--serif);font-style:italic;font-size:1.35rem}
+.player-caption .who{font-family:var(--mono);font-size:.72rem;color:var(--bone-dim);letter-spacing:.12em}
 
-/* principi marquee */
+/* principles marquee */
 .marquee{overflow:hidden;border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:16px 0;margin-top:70px;white-space:nowrap}
 .marquee .track{display:inline-block;animation:scroll 42s linear infinite;font-family:var(--mono);font-size:.8rem;color:var(--bone-dim);letter-spacing:.1em}
 .marquee b{color:var(--ox-bright);font-weight:500}
 @keyframes scroll{from{transform:translateX(0)}to{transform:translateX(-50%)}}
 
-/* ---------- cene ---------- */
+/* ---------- pricing ---------- */
 .plans{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:22px;margin-top:56px}
 .plan{border:1px solid var(--line);background:var(--bg2);padding:36px 30px;border-radius:4px;position:relative;transition:.25s}
 .plan:hover{transform:translateY(-4px);border-color:#3a2c2c}
@@ -170,11 +169,11 @@ footer a{color:var(--bone)}
   <div class="wrap">
     <a class="logo" href="#">OX<b>BLOOD</b></a>
     <ul>
-      <li><a href="#kako">Kako radi</a></li>
+      <li><a href="#how">How it works</a></li>
       <li><a href="#steering">Steering</a></li>
-      <li><a href="#primer">Primer</a></li>
-      <li><a href="#cene">Cene</a></li>
-      <li><a class="cta-mini" href="#kontakt">Prvi spot</a></li>
+      <li><a href="#example">Example</a></li>
+      <li><a href="#pricing">Pricing</a></li>
+      <li><a class="cta-mini" href="#contact">First video</a></li>
     </ul>
   </div>
 </nav>
@@ -182,48 +181,48 @@ footer a{color:var(--bone)}
 <!-- ============ HERO ============ -->
 <header class="hero">
   <div class="wrap">
-    <div class="kicker">montaža koja sluša · beat-locked · rediteljski plan</div>
-    <h1>Pošalji pesmu.<br>Pošalji materijal.<br>Dobij <em>režiran</em> spot.</h1>
-    <p class="sub">Ne šablon, ne filter — <b>montažer sa planom</b>: čita strukturu pesme, čuva najjači kadar za drop, drži mirno pred udar. A kad hoćeš izmenu — <b>kažeš je rečenicom.</b></p>
+    <div class="kicker">editing that listens · beat-locked · a director's plan</div>
+    <h1>Send a song.<br>Send raw footage.<br>Get a <em>directed</em> video.</h1>
+    <p class="sub">Not a template, not a filter — <b>an editor with a plan</b>: it reads the song's structure, saves the strongest shot for the drop, holds still before the hit. And when you want a change — <b>you say it in a sentence.</b></p>
     <div class="hero-ctas">
-      <a class="btn btn-primary" href="#kontakt">Prvi spot — dogovor</a>
-      <a class="btn btn-ghost" href="#steering">Vidi kako se upravlja ↓</a>
+      <a class="btn btn-primary" href="#contact">First video — let's talk</a>
+      <a class="btn btn-ghost" href="#steering">See how you steer it ↓</a>
     </div>
   </div>
   <div class="beatline" id="beatline" aria-hidden="true"></div>
-  <div class="beatline-label">117.5 BPM · rez na beat, uvek</div>
+  <div class="beatline-label">117.5 BPM · every cut on the beat</div>
 </header>
 
-<!-- ============ KAKO RADI ============ -->
-<section id="kako">
+<!-- ============ HOW IT WORKS ============ -->
+<section id="how">
   <div class="wrap">
-    <div class="sec-label reveal">proces</div>
-    <h2 class="reveal">Od sirovog materijala do spota — <em>za 48h</em></h2>
-    <p class="lead reveal">Sistem prvo gleda i sluša, pa piše plan kao reditelj, pa tek onda seče. Svaki rez zna zašto postoji.</p>
+    <div class="sec-label reveal">process</div>
+    <h2 class="reveal">From raw footage to a finished video — <em>in 48h</em></h2>
+    <p class="lead reveal">The system watches and listens first, writes a plan like a director, and only then cuts. Every cut knows why it exists.</p>
     <div class="steps">
       <div class="step reveal">
-        <div class="n">01 / SLUŠANJE</div>
+        <div class="n">01 / LISTENING</div>
         <h3>Footage Report</h3>
-        <p>Analiza svakog kadra: ko je u njemu, koliko je stabilan, koje su boje, gde su pokreti. I struktura pesme: gde je drop, gde build, gde tišina.</p>
-        <span class="tag">83 kadra · 4 heroja · 2 dropa</span>
+        <p>Every shot analyzed: who's in it, how steady it is, what the colors are, where the movement peaks. And the song: where the drop hits, where it builds, where it goes quiet.</p>
+        <span class="tag">83 shots · 4 heroes · 2 drops</span>
       </div>
       <div class="step reveal">
-        <div class="n">02 / PLAN</div>
+        <div class="n">02 / THE PLAN</div>
         <h3>Treatment</h3>
-        <p>Rediteljski plan pre prvog reza: najjači kadar se čuva za finale, boje putuju kroz pesmu, pred drop se drži mirno. Čitljiv dokument — vidiš šta je odlučeno.</p>
-        <span class="tag">hero → poslednji drop</span>
+        <p>A director's plan before the first cut: the strongest shot is saved for the finale, colors travel through the song, it holds calm before the drop. A readable document — you see what was decided.</p>
+        <span class="tag">best hero → final drop</span>
       </div>
       <div class="step reveal">
-        <div class="n">03 / MONTAŽA</div>
-        <h3>Spot</h3>
-        <p>Svaki rez pada na beat — u frejm tačno. Efekti iz jedne palete, ne vašar. Za 48h imaš ceo spot, plus vertikalne isečke za mreže.</p>
-        <span class="tag">rez ±1 frejm od beata</span>
+        <div class="n">03 / THE CUT</div>
+        <h3>The Video</h3>
+        <p>Every cut lands on the beat — frame-accurate. Effects come from one palette, not a fairground. In 48h you have the full video, plus vertical cuts for socials.</p>
+        <span class="tag">cuts within 1 frame of the beat</span>
       </div>
       <div class="step reveal">
-        <div class="n">04 / TVOJA REČ</div>
+        <div class="n">04 / YOUR WORD</div>
         <h3>Steering</h3>
-        <p>„Manje efekata u strofi." „Drži taj kadar do sinta." „Neka pogleda u kameru pred drop." — izmene rečenicama, i menja se <b>samo</b> to što si rekao.</p>
-        <span class="tag">1 rečenica = 1 izmena</span>
+        <p>"Less effects in the verse." "Hold that shot until the synth." "She should look into the camera before the drop." — changes in plain sentences, and <b>only</b> what you named changes.</p>
+        <span class="tag">1 sentence = 1 change</span>
       </div>
     </div>
   </div>
@@ -232,83 +231,86 @@ footer a{color:var(--bone)}
 <!-- ============ STEERING DEMO ============ -->
 <section id="steering">
   <div class="wrap">
-    <div class="sec-label reveal">interaktivno · probaj</div>
-    <h2 class="reveal">Reci rečenicu — <em>spot se menja.</em></h2>
-    <p class="lead reveal">Ovo je stvarni princip sistema: tvoja izmena pogađa samo ono što si imenovao. Ostatak spota ostaje netaknut — do frejma. Klikni:</p>
+    <div class="sec-label reveal">interactive · try it</div>
+    <h2 class="reveal">Say a sentence — <em>the video changes.</em></h2>
+    <p class="lead reveal">This is the real principle of the system: your change touches only what you named. The rest of the video stays untouched — down to the frame. Click one:</p>
 
     <div class="demo-shell reveal">
       <div class="demo-head">
-        <span class="t"><span class="dot"></span>EDL — cut lista spota</span>
-        <span class="t" id="counter">124 reza · 0 izmena</span>
+        <span class="t"><span class="dot"></span>EDL — the video's cut list</span>
+        <span class="t" id="counter">124 cuts · 0 changes</span>
       </div>
       <div class="edl" id="edl"></div>
-      <div class="edl-axis"><span style="left:1%;transform:none">0:00</span><span style="left:7%">intro</span><span style="left:26%">drop</span><span style="left:53%">vers</span><span style="left:81%">drop</span><span style="left:99%;transform:translateX(-100%)">1:58</span></div>
+      <div class="edl-axis"><span style="left:1%;transform:none">0:00</span><span style="left:7%">intro</span><span style="left:26%">drop</span><span style="left:53%">verse</span><span style="left:81%">drop</span><span style="left:99%;transform:translateX(-100%)">1:58</span></div>
       <div class="prompts" id="prompts"></div>
-      <div class="console" id="console">→ izaberi rečenicu iznad<span class="cursor"></span></div>
+      <div class="console" id="console">→ pick a sentence above<span class="cursor"></span></div>
     </div>
   </div>
 
   <div class="marquee" aria-hidden="true">
     <span class="track">
-      <b>P7</b>&nbsp; najjači kadar se čuva za poslednji drop &nbsp;·&nbsp; <b>P10</b>&nbsp; pred drop — jedan miran neprekinut kadar &nbsp;·&nbsp; <b>P25</b>&nbsp; motiv se vraća, svaki put jači &nbsp;·&nbsp; <b>P27</b>&nbsp; kraj rimuje početak &nbsp;·&nbsp; <b>P29</b>&nbsp; efekti su začin, ne jelo &nbsp;·&nbsp; <b>P31</b>&nbsp; bar jednom — kadar koji sme da traje &nbsp;·&nbsp; <b>P33</b>&nbsp; heroji igraju čisti, bez efekata &nbsp;·&nbsp; <b>P36</b>&nbsp; kroz tišinu se ne seče &nbsp;·&nbsp;
-      <b>P7</b>&nbsp; najjači kadar se čuva za poslednji drop &nbsp;·&nbsp; <b>P10</b>&nbsp; pred drop — jedan miran neprekinut kadar &nbsp;·&nbsp; <b>P25</b>&nbsp; motiv se vraća, svaki put jači &nbsp;·&nbsp; <b>P27</b>&nbsp; kraj rimuje početak &nbsp;·&nbsp; <b>P29</b>&nbsp; efekti su začin, ne jelo &nbsp;·&nbsp; <b>P31</b>&nbsp; bar jednom — kadar koji sme da traje &nbsp;·&nbsp; <b>P33</b>&nbsp; heroji igraju čisti, bez efekata &nbsp;·&nbsp; <b>P36</b>&nbsp; kroz tišinu se ne seče &nbsp;·&nbsp;
+      <b>P7</b>&nbsp; the strongest shot is saved for the last drop &nbsp;·&nbsp; <b>P10</b>&nbsp; before the drop — one calm unbroken shot &nbsp;·&nbsp; <b>P25</b>&nbsp; the motif returns, stronger every time &nbsp;·&nbsp; <b>P27</b>&nbsp; the ending rhymes with the opening &nbsp;·&nbsp; <b>P29</b>&nbsp; effects are seasoning, not the meal &nbsp;·&nbsp; <b>P31</b>&nbsp; at least once — a shot that's allowed to breathe &nbsp;·&nbsp; <b>P33</b>&nbsp; hero shots play clean, no effects &nbsp;·&nbsp; <b>P36</b>&nbsp; never cut through silence &nbsp;·&nbsp;
+      <b>P7</b>&nbsp; the strongest shot is saved for the last drop &nbsp;·&nbsp; <b>P10</b>&nbsp; before the drop — one calm unbroken shot &nbsp;·&nbsp; <b>P25</b>&nbsp; the motif returns, stronger every time &nbsp;·&nbsp; <b>P27</b>&nbsp; the ending rhymes with the opening &nbsp;·&nbsp; <b>P29</b>&nbsp; effects are seasoning, not the meal &nbsp;·&nbsp; <b>P31</b>&nbsp; at least once — a shot that's allowed to breathe &nbsp;·&nbsp; <b>P33</b>&nbsp; hero shots play clean, no effects &nbsp;·&nbsp; <b>P36</b>&nbsp; never cut through silence &nbsp;·&nbsp;
     </span>
   </div>
 </section>
 
-<!-- ============ PRIMER ============ -->
-<section id="primer">
+<!-- ============ EXAMPLE ============ -->
+<section id="example">
   <div class="wrap">
-    <div class="sec-label reveal">primer iz prakse</div>
-    <h2 class="reveal">Pravi spot. Prava pesma. <em>Izmene rečenicama.</em></h2>
-    <p class="lead reveal">Na poslednjem projektu: rezovi tempirani na slogove teksta, kadar držan tačno do zvuka sinta, pogled u kameru generisan pred sam drop — sve naručeno običnim govorom.</p>
+    <div class="sec-label reveal">real work</div>
+    <h2 class="reveal">Real video. Real song. <em>Changed by sentences.</em></h2>
+    <p class="lead reveal">On this project: cuts timed to the syllables of the lyrics, a shot held exactly until a synth hit, a look into the camera generated right before the drop — all of it ordered in plain speech.</p>
     <div class="player reveal">
       <div class="film-edge l"></div><div class="film-edge r"></div>
-      <div class="inner">
-        <div class="big">„Uf, kida."</div>
-        <div class="small">— izvođač, posle prve verzije<br><br>DEMO SPOT NA ZAHTEV — TRAŽI PRIVATNI LINK</div>
-      </div>
+      <video controls playsinline preload="metadata" poster="poster.jpg">
+        <source src="spot.mp4" type="video/mp4">
+      </video>
+    </div>
+    <div class="player-caption reveal">
+      <span class="quote">&bdquo;Uf, kida.&rdquo;</span>
+      <span class="who">— THE ARTIST, AFTER THE FIRST VERSION &nbsp;(&asymp; &ldquo;DAMN, IT SLAPS&rdquo;)</span>
     </div>
   </div>
 </section>
 
-<!-- ============ CENE ============ -->
-<section id="cene">
+<!-- ============ PRICING ============ -->
+<section id="pricing">
   <div class="wrap">
-    <div class="sec-label reveal">ponuda</div>
-    <h2 class="reveal">Manje od dana studija. <em>Više od šablona.</em></h2>
+    <div class="sec-label reveal">the offer</div>
+    <h2 class="reveal">Less than a day in the studio. <em>More than a template.</em></h2>
     <div class="plans">
       <div class="plan reveal">
-        <div class="name">Prvi spot</div>
-        <div class="price">Dogovor</div>
-        <div class="per">za rane izvođače</div>
+        <div class="name">First video</div>
+        <div class="price">Let's talk</div>
+        <div class="per">for early artists</div>
         <ul>
-          <li><b>Ceo spot</b> iz tvoje pesme + materijala</li>
-          <li>2 kruga izmena rečenicama</li>
-          <li>Zauzvrat: feedback + dozvola za portfolio</li>
+          <li><b>A full video</b> from your song + footage</li>
+          <li>2 rounds of sentence-changes</li>
+          <li>In return: feedback + portfolio permission</li>
         </ul>
       </div>
       <div class="plan featured reveal">
-        <div class="badge">NAJČEŠĆI</div>
-        <div class="name">Spot</div>
-        <div class="price">na upit</div>
-        <div class="per">po pesmi · 48–72h</div>
+        <div class="badge">MOST COMMON</div>
+        <div class="name">Music video</div>
+        <div class="price">on request</div>
+        <div class="per">per song · 48–72h</div>
         <ul>
-          <li><b>Režiran spot</b> — plan, heroji, boje</li>
-          <li><b>3 kruga izmena</b> rečenicama</li>
-          <li>Rez na beat, u frejm tačno</li>
+          <li><b>A directed video</b> — plan, heroes, color arc</li>
+          <li><b>3 rounds of changes</b> in plain sentences</li>
+          <li>Cut on the beat, frame-accurate</li>
           <li>Full HD master</li>
         </ul>
       </div>
       <div class="plan reveal">
-        <div class="name">Spot + mreže</div>
-        <div class="price">na upit</div>
-        <div class="per">po pesmi</div>
+        <div class="name">Video + socials</div>
+        <div class="price">on request</div>
+        <div class="per">per song</div>
         <ul>
-          <li>Sve iz paketa „Spot"</li>
-          <li><b>Vertikalni isečci</b> za TikTok / Reels</li>
-          <li>Momenti tempirani na tekst pesme</li>
-          <li>Gen-AI dorade scena (po dogovoru)</li>
+          <li>Everything in "Music video"</li>
+          <li><b>Vertical cuts</b> for TikTok / Reels</li>
+          <li>Moments timed to the lyrics</li>
+          <li>Gen-AI scene touches (on request)</li>
         </ul>
       </div>
     </div>
@@ -318,48 +320,48 @@ footer a{color:var(--bone)}
 <!-- ============ FAQ ============ -->
 <section>
   <div class="wrap">
-    <div class="sec-label reveal">pitanja</div>
-    <h2 class="reveal">Ono što svi pitaju</h2>
+    <div class="sec-label reveal">questions</div>
+    <h2 class="reveal">What everyone asks</h2>
     <div class="faq reveal">
       <details>
-        <summary>Šta treba da pošaljem?</summary>
-        <p>Pesmu (mp3/wav) i sirov video materijal — što više, to bolje, ali radimo i sa malo. Snimci sa telefona su OK: sistem sam proceni šta materijal može i prilagodi stil montaže.</p>
+        <summary>What do I need to send?</summary>
+        <p>Your song (mp3/wav) and raw video footage — the more the better, but we work with little too. Phone footage is fine: the system judges what your material can carry and adapts the editing style to it.</p>
       </details>
       <details>
-        <summary>Kako izgledaju izmene?</summary>
-        <p>Kažeš šta ti smeta, običnim jezikom: „vrati boju", „bez te scene sa natpisom", „na reči 'miris mandarina' hoću četiri reza". Promeni se samo to — ostatak spota ostaje identičan, do frejma. Tvoje ručne izmene preživljavaju svaku sledeću verziju.</p>
+        <summary>How do the changes work?</summary>
+        <p>You say what bothers you, in plain language: "bring the color back", "drop that scene with the text", "on the words 'miris mandarina' I want four cuts". Only that changes — the rest of the video stays identical, down to the frame. Your manual fixes survive every next version.</p>
       </details>
       <details>
-        <summary>Da li je ovo AI šablon?</summary>
-        <p>Ne. Sistem piše plan kao reditelj — koja scena nosi drop, kako boje putuju kroz pesmu, gde se drži mirno — pa onda seče po tom planu. Svaki rez ume da objasni zašto postoji. Šablon to ne ume.</p>
+        <summary>Is this an AI template?</summary>
+        <p>No. The system writes a plan like a director — which scene carries the drop, how colors travel through the song, where it holds still — then cuts to that plan. Every cut can explain why it exists. A template can't do that.</p>
       </details>
       <details>
-        <summary>Čiji je spot na kraju?</summary>
-        <p>Tvoj. Ti daješ muziku i materijal na koje imaš prava; gotov spot je tvoj za objavu gde hoćeš.</p>
+        <summary>Who owns the video?</summary>
+        <p>You do. You bring the music and footage you have rights to; the finished video is yours to publish anywhere.</p>
       </details>
       <details>
-        <summary>Koliko traje?</summary>
-        <p>Prva verzija za 48–72h od prijema materijala. Krug izmena obično isti dan.</p>
+        <summary>How long does it take?</summary>
+        <p>First version in 48–72h from receiving your material. A round of changes usually lands the same day.</p>
       </details>
     </div>
   </div>
 </section>
 
-<!-- ============ KONTAKT ============ -->
-<footer id="kontakt">
+<!-- ============ CONTACT ============ -->
+<footer id="contact">
   <div class="wrap">
     <div class="foot-cta">
-      <div class="sec-label">kontakt</div>
-      <h2>Imaš pesmu?<br><em>Hajde da joj damo spot.</em></h2>
-      <p style="margin-top:18px"><a class="btn btn-primary" href="mailto:TVOJ@EMAIL.COM?subject=Spot%20za%20moju%20pesmu">TVOJ@EMAIL.COM</a></p>
-      <p class="mono" style="margin-top:14px">instagram: @TVOJ_HANDLE</p>
+      <div class="sec-label">contact</div>
+      <h2>Got a song?<br><em>Let's give it a video.</em></h2>
+      <p style="margin-top:18px"><a class="btn btn-primary" href="mailto:YOUR@EMAIL.COM?subject=A%20video%20for%20my%20song">YOUR@EMAIL.COM</a></p>
+      <p class="mono" style="margin-top:14px">instagram: @YOUR_HANDLE</p>
     </div>
-    <div class="mono">OXBLOOD © 2026 · montaža koja sluša<br>rez na beat · rediteljski plan · tvoja reč je zakon</div>
+    <div class="mono">OXBLOOD © 2026 · editing that listens<br>cut on the beat · a director's plan · your word is law</div>
   </div>
 </footer>
 
 <script>
-/* ================= beat timeline u hero-u ================= */
+/* ================= beat timeline in the hero ================= */
 (function(){
   const bl=document.getElementById('beatline');
   const N=64;
@@ -378,10 +380,10 @@ footer a{color:var(--bone)}
   const consoleEl=document.getElementById('console');
   const counter=document.getElementById('counter');
   const promptsEl=document.getElementById('prompts');
-  const N=28;                       // vizuelno reprezentuje 124 reza
+  const N=28;                       // visually represents 124 cuts
   let cuts=[];
 
-  // gradja spota: intro(0-3) drop(4-10) vers(11-18) drop(19-26) outro(27)
+  // structure: intro(0-3) drop(4-10) verse(11-18) drop(19-26) outro(27)
   function baseCuts(){
     const arr=[];
     for(let i=0;i<N;i++){
@@ -430,52 +432,50 @@ footer a{color:var(--bone)}
 
   const PROMPTS=[
     {
-      label:'„toplije boje u dropu"',
+      label:'"warmer colors in the drop"',
       apply(){
         const ch=[];
         cuts.forEach((c,i)=>{if((i>=4&&i<=10)||(i>=19&&i<=26)){c.grade='warm';ch.push(i)}});
-        return {ch,diff:'15/124 rezova — samo drop sekcije',why:'grade iz palete arca (P20/P21) — strofe netaknute'};
+        return {ch,diff:'15/124 cuts — drop sections only',why:'grade from the palette arc (P20/P21) — verses untouched'};
       }
     },
     {
-      label:'„manje efekata u strofi"',
+      label:'"less effects in the verse"',
       apply(){
         const ch=[];
         cuts.forEach((c,i)=>{if(i>=11&&i<=18&&c.fx){c.fx=false;ch.push(i)}});
         cuts.forEach((c,i)=>{if(i>=11&&i<=18&&i%4===1){c.fx=false;ch.push(i)}});
-        return {ch:[...new Set(ch)],diff:'4/124 reza — budžet efekata u strofi ×0.5',why:'efekti su začin, ne jelo (P29)'};
+        return {ch:[...new Set(ch)],diff:'4/124 cuts — verse effect budget ×0.5',why:'effects are seasoning, not the meal (P29)'};
       }
     },
     {
-      label:'„drži taj kadar do sinta"',
+      label:'"hold that shot until the synth"',
       apply(){
         const ch=[];
-        // spoji 15,16,17 u jedan dugi hold
         cuts[15].merged=true;cuts[16].gone=true;cuts[17].gone=true;ch.push(15,16,17);
-        return {ch:[15],diff:'2 reza uklonjena — jedan neprekinut kadar 5.6s',why:'tvoja reč > beat grid; izlazni rez pada na sint'};
+        return {ch:[15],diff:'2 cuts removed — one unbroken 5.6s shot',why:'your word beats the beat grid; the out-cut lands on the synth'};
       }
     },
     {
-      label:'„klimaks neka bude krupni plan"',
+      label:'"make the climax a close-up"',
       apply(){
         cuts[19].hero=false;cuts[24].hero=true;cuts[24].fx=false;
-        return {ch:[19,24],diff:'1/124 rezova — samo klimaks',why:'hero klimaks (P11); heroji igraju čisti (P33)'};
+        return {ch:[19,24],diff:'1/124 cuts — the climax only',why:'hero climax (P11); heroes play clean (P33)'};
       }
     },
     {
-      label:'„4 reza na 4 sloga teksta"',
+      label:'"4 cuts on 4 syllables"',
       apply(){
-        // podeli cut 12 vizuelno: fx pulse na 11-14
         const ch=[11,12,13,14];
         ch.forEach(i=>{cuts[i].grade='mono2';cuts[i].fx=false});
-        return {ch,diff:'word-sync: mi·ris·man·da — rezovi na vokalu',why:'rezovi na slogove, prvi najduži — tvoj cut grid'};
+        return {ch,diff:'word-sync: mi·ris·man·da — cuts on the vocal',why:'cuts on syllables, first one longest — your cut grid'};
       }
     },
     {
-      label:'↺ resetuj',
+      label:'↺ reset',
       apply(){
         cuts=baseCuts();
-        return {ch:[],diff:'vraćeno na plan',why:'isti ledger = identičan spot, uvek (determinizam)'};
+        return {ch:[],diff:'back to the plan',why:'same ledger = the identical video, every time (determinism)'};
       }
     }
   ];
@@ -489,7 +489,7 @@ footer a{color:var(--bone)}
       const r=p.apply();
       render();
       setTimeout(()=>flashChanged(r.ch),30);
-      counter.textContent='124 reza · izmena: '+(r.ch.length? r.ch.length+' ciljano':'—');
+      counter.textContent='124 cuts · changed: '+(r.ch.length? r.ch.length+' targeted':'—');
       typeConsole([
         {html:'→ <span class="diff">'+r.diff+'</span>',delay:500},
         {html:'&nbsp;&nbsp;why: <span class="why">'+r.why+'</span>'}
