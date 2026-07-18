@@ -690,3 +690,15 @@ preset — literal generation preserves scene identity), spliced via source_file
 with the slot's existing flash+cool treatment. Scene identity held (set
 dressing intact). 4.5 credits (9 total spent, 91 left).
 gen_girl.mp4 md5 e3d76d81..., out_song2_gen.mp4 md5 a3f14241...
+
+## reinvention-gen — third gen swap: pre-drop camera gaze ✅
+Owner: in the slow-mo pre-drop scene (her lying by the phone, 78.1-81.8s), she
+should slowly lift her gaze into the camera right before the drop. (Owner
+corrected my dark-frame misread — no "him" in this scene, just her + phone.)
+Split the pre-drop hold at the beat 79.947: original slow hold continues to
+there, then a gen sub-slot (kling3_0_turbo from the take's own frame at src
+148.0) plays her turning her head and locking eyes with the lens — timed so
+the gaze lands ~0.5s before the KARMIN flash. Played at 1.0x (the clip was
+prompted dreamy-slow), warm grade. Scene identity held (phone, room, even the
+background shadow). 4.5 credits (13.5 total, 86.5 left).
+gen_bed.mp4 md5 339912a5..., out_song2_gen.mp4 md5 86f5a260...
