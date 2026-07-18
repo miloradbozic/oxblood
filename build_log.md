@@ -702,3 +702,14 @@ the gaze lands ~0.5s before the KARMIN flash. Played at 1.0x (the clip was
 prompted dreamy-slow), warm grade. Scene identity held (phone, room, even the
 background shadow). 4.5 credits (13.5 total, 86.5 left).
 gen_bed.mp4 md5 339912a5..., out_song2_gen.mp4 md5 86f5a260...
+
+## reinvention-gen — stitch fix on the pre-drop gaze (owner QC) ✅
+Owner caught a pose jump at the hold->gen splice: the gen sub-slot started at
+src 0.7s (to land the gaze earlier), skipping the arms-coming-down movement —
+original ended arms-up, gen entered arms-down. Fix: the hold now ends EXACTLY
+on the gen seed frame (src 148.0; hold src re-derived at 0.5x back from it),
+splice moved a beat earlier (79.483), gen plays from frame 0 — so the pose is
+continuous and the arm-lowering happens on camera. Gaze lands ~2.0s in, ~0.3s
+before the drop. Lesson recorded: when splicing a generated continuation, the
+handoff frame must be the seed frame — never trim the gen head for timing;
+move the splice instead. out_song2_gen.mp4 md5 68cda12a...
