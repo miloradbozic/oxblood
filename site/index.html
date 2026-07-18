@@ -1,0 +1,513 @@
+<!DOCTYPE html>
+<html lang="sr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>OXBLOOD — montaža koja sluša</title>
+<meta name="description" content="Pošalji pesmu i materijal. Dobij režiran spot — rezovi na beat, plan kao od reditelja, izmene običnim rečenicama.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,600;0,800;1,400&family=IBM+Plex+Mono:wght@400;500&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0c0909;
+  --bg2:#120d0d;
+  --ox:#8f2323;
+  --ox-bright:#c23a3a;
+  --bone:#eae3d4;
+  --bone-dim:#9c948a;
+  --line:#2a2020;
+  --mono:'IBM Plex Mono',ui-monospace,monospace;
+  --serif:'Playfair Display',Georgia,serif;
+  --sans:'Inter',system-ui,sans-serif;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--bone);font-family:var(--sans);line-height:1.6;overflow-x:hidden}
+::selection{background:var(--ox);color:var(--bone)}
+
+/* film grain */
+body::after{content:"";position:fixed;inset:0;pointer-events:none;opacity:.05;z-index:999;
+  background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+
+.wrap{max-width:1100px;margin:0 auto;padding:0 24px}
+.mono{font-family:var(--mono)}
+
+/* ---------- nav ---------- */
+nav{position:fixed;top:0;left:0;right:0;z-index:100;background:rgba(12,9,9,.82);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+nav .wrap{display:flex;align-items:center;justify-content:space-between;height:60px}
+.logo{font-family:var(--serif);font-weight:800;font-size:1.35rem;letter-spacing:.04em;color:var(--bone);text-decoration:none}
+.logo b{color:var(--ox-bright)}
+nav ul{display:flex;gap:26px;list-style:none}
+nav a{color:var(--bone-dim);text-decoration:none;font-size:.85rem;letter-spacing:.06em;text-transform:uppercase;font-family:var(--mono)}
+nav a:hover{color:var(--bone)}
+.cta-mini{border:1px solid var(--ox);padding:7px 16px;border-radius:2px;color:var(--bone)!important}
+.cta-mini:hover{background:var(--ox)}
+
+/* ---------- hero ---------- */
+.hero{min-height:100vh;display:flex;flex-direction:column;justify-content:center;position:relative;padding-top:60px}
+.kicker{font-family:var(--mono);color:var(--ox-bright);font-size:.8rem;letter-spacing:.28em;text-transform:uppercase;margin-bottom:22px}
+.hero h1{font-family:var(--serif);font-weight:800;font-size:clamp(2.6rem,7vw,5.2rem);line-height:1.04;letter-spacing:-.01em}
+.hero h1 em{font-style:italic;font-weight:400;color:var(--ox-bright)}
+.hero .sub{margin-top:26px;max-width:560px;color:var(--bone-dim);font-size:1.08rem}
+.hero .sub b{color:var(--bone);font-weight:600}
+.hero-ctas{margin-top:38px;display:flex;gap:16px;flex-wrap:wrap}
+.btn{display:inline-block;text-decoration:none;font-family:var(--mono);font-size:.9rem;letter-spacing:.08em;padding:14px 28px;border-radius:2px;transition:.2s}
+.btn-primary{background:var(--ox);color:var(--bone)}
+.btn-primary:hover{background:var(--ox-bright);transform:translateY(-1px)}
+.btn-ghost{border:1px solid var(--line);color:var(--bone-dim)}
+.btn-ghost:hover{border-color:var(--ox);color:var(--bone)}
+
+/* beat timeline u pozadini hero-a */
+.beatline{position:absolute;left:0;right:0;bottom:70px;height:64px;display:flex;align-items:flex-end;gap:0;padding:0 24px;opacity:.8}
+.beatline .tick{flex:1;height:100%;background:var(--line);margin:0 1px;border-radius:1px 1px 0 0;transform-origin:bottom;animation:pulse 2.043s infinite}
+.beatline .tick.drop{background:var(--ox)}
+@keyframes pulse{0%,100%{transform:scaleY(.35)}4%{transform:scaleY(1)}18%{transform:scaleY(.45)}}
+.beatline-label{position:absolute;bottom:36px;left:24px;font-family:var(--mono);font-size:.68rem;color:var(--bone-dim);letter-spacing:.14em}
+
+/* ---------- sekcije ---------- */
+section{padding:110px 0;border-top:1px solid var(--line)}
+.sec-label{font-family:var(--mono);color:var(--ox-bright);font-size:.75rem;letter-spacing:.3em;text-transform:uppercase;margin-bottom:14px}
+h2{font-family:var(--serif);font-weight:600;font-size:clamp(1.8rem,4vw,2.8rem);line-height:1.15;margin-bottom:18px}
+h2 em{font-style:italic;color:var(--ox-bright)}
+.lead{color:var(--bone-dim);max-width:640px;font-size:1.05rem}
+
+/* koraci */
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:1px;background:var(--line);margin-top:56px;border:1px solid var(--line)}
+.step{background:var(--bg2);padding:34px 26px;position:relative}
+.step .n{font-family:var(--mono);color:var(--ox-bright);font-size:.75rem;letter-spacing:.2em}
+.step h3{font-family:var(--serif);font-size:1.35rem;margin:14px 0 10px;font-weight:600}
+.step p{color:var(--bone-dim);font-size:.92rem}
+.step .tag{display:inline-block;margin-top:14px;font-family:var(--mono);font-size:.68rem;color:var(--bone-dim);border:1px solid var(--line);padding:3px 9px;border-radius:2px;letter-spacing:.1em}
+
+/* ---------- STEERING DEMO ---------- */
+.demo-shell{margin-top:56px;border:1px solid var(--line);background:var(--bg2);border-radius:4px;overflow:hidden}
+.demo-head{display:flex;justify-content:space-between;align-items:center;padding:14px 20px;border-bottom:1px solid var(--line)}
+.demo-head .t{font-family:var(--mono);font-size:.75rem;letter-spacing:.18em;color:var(--bone-dim)}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--ox-bright);margin-right:8px;animation:blink 2s infinite}
+@keyframes blink{50%{opacity:.3}}
+
+.edl{display:flex;gap:3px;padding:26px 20px 8px;align-items:flex-end;min-height:120px}
+.cut{flex:1;min-width:0;height:58px;border-radius:2px;background:#241a1a;position:relative;transition:all .45s cubic-bezier(.2,.8,.2,1);cursor:default}
+.cut.warm{background:#4a2a18}
+.cut.cool{background:#1c2a33}
+.cut.mono2{background:#2a2a2a}
+.cut.hcut{box-shadow:inset 0 -4px 0 var(--ox-bright)}
+.cut.fx::after{content:"";position:absolute;top:5px;right:5px;width:6px;height:6px;border-radius:50%;background:var(--ox-bright)}
+.cut.hold{height:78px}
+.cut.changed{animation:flash .9s ease}
+.cut.gone{flex:0.0001;opacity:0}
+@keyframes flash{0%{box-shadow:0 0 0 2px var(--ox-bright);transform:translateY(-8px)}100%{box-shadow:none;transform:none}}
+.edl-axis{position:relative;height:16px;margin:0 20px 4px;font-family:var(--mono);font-size:.62rem;color:var(--bone-dim);letter-spacing:.1em}
+.edl-axis span{position:absolute;transform:translateX(-50%)}
+
+.prompts{display:flex;flex-wrap:wrap;gap:10px;padding:18px 20px;border-top:1px solid var(--line)}
+.prompt{font-family:var(--mono);font-size:.82rem;background:none;border:1px solid var(--line);color:var(--bone);padding:10px 16px;border-radius:20px;cursor:pointer;transition:.2s}
+.prompt:hover{border-color:var(--ox-bright);background:rgba(143,35,35,.12)}
+.prompt.active{background:var(--ox);border-color:var(--ox)}
+.console{padding:16px 20px;border-top:1px solid var(--line);font-family:var(--mono);font-size:.82rem;min-height:74px;color:var(--bone-dim)}
+.console .diff{color:var(--ox-bright)}
+.console .why{color:var(--bone)}
+.cursor{display:inline-block;width:8px;height:14px;background:var(--ox-bright);vertical-align:middle;animation:blink 1s infinite}
+
+/* ---------- primer / video ---------- */
+.player{margin-top:56px;position:relative;aspect-ratio:16/10;background:#000;border:1px solid var(--line);border-radius:4px;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.player .film-edge{position:absolute;top:0;bottom:0;width:26px;background:repeating-linear-gradient(to bottom,transparent 0 10px,var(--line) 10px 22px)}
+.player .film-edge.l{left:0}.player .film-edge.r{right:0}
+.player .inner{text-align:center;padding:0 60px}
+.player .inner .big{font-family:var(--serif);font-style:italic;font-size:1.6rem;color:var(--bone-dim)}
+.player .inner .small{font-family:var(--mono);font-size:.75rem;color:var(--bone-dim);margin-top:12px;letter-spacing:.12em}
+/* Kad dobijes dozvolu izvodjaca, zameni .inner ovim:
+   <video controls poster="poster.jpg" style="width:100%;height:100%;object-fit:cover"><source src="spot.mp4" type="video/mp4"></video> */
+
+/* principi marquee */
+.marquee{overflow:hidden;border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:16px 0;margin-top:70px;white-space:nowrap}
+.marquee .track{display:inline-block;animation:scroll 42s linear infinite;font-family:var(--mono);font-size:.8rem;color:var(--bone-dim);letter-spacing:.1em}
+.marquee b{color:var(--ox-bright);font-weight:500}
+@keyframes scroll{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+
+/* ---------- cene ---------- */
+.plans{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:22px;margin-top:56px}
+.plan{border:1px solid var(--line);background:var(--bg2);padding:36px 30px;border-radius:4px;position:relative;transition:.25s}
+.plan:hover{transform:translateY(-4px);border-color:#3a2c2c}
+.plan.featured{border-color:var(--ox)}
+.plan .name{font-family:var(--mono);font-size:.75rem;letter-spacing:.24em;text-transform:uppercase;color:var(--bone-dim)}
+.plan .price{font-family:var(--serif);font-size:2.4rem;font-weight:600;margin:16px 0 4px}
+.plan .per{color:var(--bone-dim);font-size:.85rem;margin-bottom:22px}
+.plan ul{list-style:none}
+.plan li{padding:9px 0;border-top:1px solid var(--line);color:var(--bone-dim);font-size:.92rem}
+.plan li b{color:var(--bone);font-weight:500}
+.plan .badge{position:absolute;top:-11px;left:30px;background:var(--ox);font-family:var(--mono);font-size:.65rem;letter-spacing:.18em;padding:4px 12px;border-radius:2px}
+
+/* faq */
+.faq{margin-top:50px;max-width:760px}
+details{border-top:1px solid var(--line);padding:20px 0}
+summary{cursor:pointer;font-weight:600;font-size:1.02rem;list-style:none;display:flex;justify-content:space-between;align-items:center}
+summary::after{content:"+";font-family:var(--mono);color:var(--ox-bright);font-size:1.2rem;transition:.2s}
+details[open] summary::after{transform:rotate(45deg)}
+details p{margin-top:12px;color:var(--bone-dim);font-size:.95rem;max-width:620px}
+
+/* footer */
+footer{border-top:1px solid var(--line);padding:70px 0 50px}
+footer .wrap{display:flex;justify-content:space-between;align-items:flex-end;flex-wrap:wrap;gap:30px}
+.foot-cta h2{font-size:clamp(1.6rem,3.5vw,2.4rem)}
+footer .mono{color:var(--bone-dim);font-size:.75rem;letter-spacing:.1em}
+footer a{color:var(--bone)}
+
+/* reveal on scroll */
+.reveal{opacity:0;transform:translateY(26px);transition:opacity .7s ease,transform .7s ease}
+.reveal.in{opacity:1;transform:none}
+
+@media(max-width:720px){
+  nav ul li:not(:last-child){display:none}
+  .beatline{bottom:40px}
+}
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="wrap">
+    <a class="logo" href="#">OX<b>BLOOD</b></a>
+    <ul>
+      <li><a href="#kako">Kako radi</a></li>
+      <li><a href="#steering">Steering</a></li>
+      <li><a href="#primer">Primer</a></li>
+      <li><a href="#cene">Cene</a></li>
+      <li><a class="cta-mini" href="#kontakt">Prvi spot</a></li>
+    </ul>
+  </div>
+</nav>
+
+<!-- ============ HERO ============ -->
+<header class="hero">
+  <div class="wrap">
+    <div class="kicker">montaža koja sluša · beat-locked · rediteljski plan</div>
+    <h1>Pošalji pesmu.<br>Pošalji materijal.<br>Dobij <em>režiran</em> spot.</h1>
+    <p class="sub">Ne šablon, ne filter — <b>montažer sa planom</b>: čita strukturu pesme, čuva najjači kadar za drop, drži mirno pred udar. A kad hoćeš izmenu — <b>kažeš je rečenicom.</b></p>
+    <div class="hero-ctas">
+      <a class="btn btn-primary" href="#kontakt">Prvi spot — dogovor</a>
+      <a class="btn btn-ghost" href="#steering">Vidi kako se upravlja ↓</a>
+    </div>
+  </div>
+  <div class="beatline" id="beatline" aria-hidden="true"></div>
+  <div class="beatline-label">117.5 BPM · rez na beat, uvek</div>
+</header>
+
+<!-- ============ KAKO RADI ============ -->
+<section id="kako">
+  <div class="wrap">
+    <div class="sec-label reveal">proces</div>
+    <h2 class="reveal">Od sirovog materijala do spota — <em>za 48h</em></h2>
+    <p class="lead reveal">Sistem prvo gleda i sluša, pa piše plan kao reditelj, pa tek onda seče. Svaki rez zna zašto postoji.</p>
+    <div class="steps">
+      <div class="step reveal">
+        <div class="n">01 / SLUŠANJE</div>
+        <h3>Footage Report</h3>
+        <p>Analiza svakog kadra: ko je u njemu, koliko je stabilan, koje su boje, gde su pokreti. I struktura pesme: gde je drop, gde build, gde tišina.</p>
+        <span class="tag">83 kadra · 4 heroja · 2 dropa</span>
+      </div>
+      <div class="step reveal">
+        <div class="n">02 / PLAN</div>
+        <h3>Treatment</h3>
+        <p>Rediteljski plan pre prvog reza: najjači kadar se čuva za finale, boje putuju kroz pesmu, pred drop se drži mirno. Čitljiv dokument — vidiš šta je odlučeno.</p>
+        <span class="tag">hero → poslednji drop</span>
+      </div>
+      <div class="step reveal">
+        <div class="n">03 / MONTAŽA</div>
+        <h3>Spot</h3>
+        <p>Svaki rez pada na beat — u frejm tačno. Efekti iz jedne palete, ne vašar. Za 48h imaš ceo spot, plus vertikalne isečke za mreže.</p>
+        <span class="tag">rez ±1 frejm od beata</span>
+      </div>
+      <div class="step reveal">
+        <div class="n">04 / TVOJA REČ</div>
+        <h3>Steering</h3>
+        <p>„Manje efekata u strofi." „Drži taj kadar do sinta." „Neka pogleda u kameru pred drop." — izmene rečenicama, i menja se <b>samo</b> to što si rekao.</p>
+        <span class="tag">1 rečenica = 1 izmena</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ STEERING DEMO ============ -->
+<section id="steering">
+  <div class="wrap">
+    <div class="sec-label reveal">interaktivno · probaj</div>
+    <h2 class="reveal">Reci rečenicu — <em>spot se menja.</em></h2>
+    <p class="lead reveal">Ovo je stvarni princip sistema: tvoja izmena pogađa samo ono što si imenovao. Ostatak spota ostaje netaknut — do frejma. Klikni:</p>
+
+    <div class="demo-shell reveal">
+      <div class="demo-head">
+        <span class="t"><span class="dot"></span>EDL — cut lista spota</span>
+        <span class="t" id="counter">124 reza · 0 izmena</span>
+      </div>
+      <div class="edl" id="edl"></div>
+      <div class="edl-axis"><span style="left:1%;transform:none">0:00</span><span style="left:7%">intro</span><span style="left:26%">drop</span><span style="left:53%">vers</span><span style="left:81%">drop</span><span style="left:99%;transform:translateX(-100%)">1:58</span></div>
+      <div class="prompts" id="prompts"></div>
+      <div class="console" id="console">→ izaberi rečenicu iznad<span class="cursor"></span></div>
+    </div>
+  </div>
+
+  <div class="marquee" aria-hidden="true">
+    <span class="track">
+      <b>P7</b>&nbsp; najjači kadar se čuva za poslednji drop &nbsp;·&nbsp; <b>P10</b>&nbsp; pred drop — jedan miran neprekinut kadar &nbsp;·&nbsp; <b>P25</b>&nbsp; motiv se vraća, svaki put jači &nbsp;·&nbsp; <b>P27</b>&nbsp; kraj rimuje početak &nbsp;·&nbsp; <b>P29</b>&nbsp; efekti su začin, ne jelo &nbsp;·&nbsp; <b>P31</b>&nbsp; bar jednom — kadar koji sme da traje &nbsp;·&nbsp; <b>P33</b>&nbsp; heroji igraju čisti, bez efekata &nbsp;·&nbsp; <b>P36</b>&nbsp; kroz tišinu se ne seče &nbsp;·&nbsp;
+      <b>P7</b>&nbsp; najjači kadar se čuva za poslednji drop &nbsp;·&nbsp; <b>P10</b>&nbsp; pred drop — jedan miran neprekinut kadar &nbsp;·&nbsp; <b>P25</b>&nbsp; motiv se vraća, svaki put jači &nbsp;·&nbsp; <b>P27</b>&nbsp; kraj rimuje početak &nbsp;·&nbsp; <b>P29</b>&nbsp; efekti su začin, ne jelo &nbsp;·&nbsp; <b>P31</b>&nbsp; bar jednom — kadar koji sme da traje &nbsp;·&nbsp; <b>P33</b>&nbsp; heroji igraju čisti, bez efekata &nbsp;·&nbsp; <b>P36</b>&nbsp; kroz tišinu se ne seče &nbsp;·&nbsp;
+    </span>
+  </div>
+</section>
+
+<!-- ============ PRIMER ============ -->
+<section id="primer">
+  <div class="wrap">
+    <div class="sec-label reveal">primer iz prakse</div>
+    <h2 class="reveal">Pravi spot. Prava pesma. <em>Izmene rečenicama.</em></h2>
+    <p class="lead reveal">Na poslednjem projektu: rezovi tempirani na slogove teksta, kadar držan tačno do zvuka sinta, pogled u kameru generisan pred sam drop — sve naručeno običnim govorom.</p>
+    <div class="player reveal">
+      <div class="film-edge l"></div><div class="film-edge r"></div>
+      <div class="inner">
+        <div class="big">„Uf, kida."</div>
+        <div class="small">— izvođač, posle prve verzije<br><br>DEMO SPOT NA ZAHTEV — TRAŽI PRIVATNI LINK</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ CENE ============ -->
+<section id="cene">
+  <div class="wrap">
+    <div class="sec-label reveal">ponuda</div>
+    <h2 class="reveal">Manje od dana studija. <em>Više od šablona.</em></h2>
+    <div class="plans">
+      <div class="plan reveal">
+        <div class="name">Prvi spot</div>
+        <div class="price">Dogovor</div>
+        <div class="per">za rane izvođače</div>
+        <ul>
+          <li><b>Ceo spot</b> iz tvoje pesme + materijala</li>
+          <li>2 kruga izmena rečenicama</li>
+          <li>Zauzvrat: feedback + dozvola za portfolio</li>
+        </ul>
+      </div>
+      <div class="plan featured reveal">
+        <div class="badge">NAJČEŠĆI</div>
+        <div class="name">Spot</div>
+        <div class="price">na upit</div>
+        <div class="per">po pesmi · 48–72h</div>
+        <ul>
+          <li><b>Režiran spot</b> — plan, heroji, boje</li>
+          <li><b>3 kruga izmena</b> rečenicama</li>
+          <li>Rez na beat, u frejm tačno</li>
+          <li>Full HD master</li>
+        </ul>
+      </div>
+      <div class="plan reveal">
+        <div class="name">Spot + mreže</div>
+        <div class="price">na upit</div>
+        <div class="per">po pesmi</div>
+        <ul>
+          <li>Sve iz paketa „Spot"</li>
+          <li><b>Vertikalni isečci</b> za TikTok / Reels</li>
+          <li>Momenti tempirani na tekst pesme</li>
+          <li>Gen-AI dorade scena (po dogovoru)</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ FAQ ============ -->
+<section>
+  <div class="wrap">
+    <div class="sec-label reveal">pitanja</div>
+    <h2 class="reveal">Ono što svi pitaju</h2>
+    <div class="faq reveal">
+      <details>
+        <summary>Šta treba da pošaljem?</summary>
+        <p>Pesmu (mp3/wav) i sirov video materijal — što više, to bolje, ali radimo i sa malo. Snimci sa telefona su OK: sistem sam proceni šta materijal može i prilagodi stil montaže.</p>
+      </details>
+      <details>
+        <summary>Kako izgledaju izmene?</summary>
+        <p>Kažeš šta ti smeta, običnim jezikom: „vrati boju", „bez te scene sa natpisom", „na reči 'miris mandarina' hoću četiri reza". Promeni se samo to — ostatak spota ostaje identičan, do frejma. Tvoje ručne izmene preživljavaju svaku sledeću verziju.</p>
+      </details>
+      <details>
+        <summary>Da li je ovo AI šablon?</summary>
+        <p>Ne. Sistem piše plan kao reditelj — koja scena nosi drop, kako boje putuju kroz pesmu, gde se drži mirno — pa onda seče po tom planu. Svaki rez ume da objasni zašto postoji. Šablon to ne ume.</p>
+      </details>
+      <details>
+        <summary>Čiji je spot na kraju?</summary>
+        <p>Tvoj. Ti daješ muziku i materijal na koje imaš prava; gotov spot je tvoj za objavu gde hoćeš.</p>
+      </details>
+      <details>
+        <summary>Koliko traje?</summary>
+        <p>Prva verzija za 48–72h od prijema materijala. Krug izmena obično isti dan.</p>
+      </details>
+    </div>
+  </div>
+</section>
+
+<!-- ============ KONTAKT ============ -->
+<footer id="kontakt">
+  <div class="wrap">
+    <div class="foot-cta">
+      <div class="sec-label">kontakt</div>
+      <h2>Imaš pesmu?<br><em>Hajde da joj damo spot.</em></h2>
+      <p style="margin-top:18px"><a class="btn btn-primary" href="mailto:TVOJ@EMAIL.COM?subject=Spot%20za%20moju%20pesmu">TVOJ@EMAIL.COM</a></p>
+      <p class="mono" style="margin-top:14px">instagram: @TVOJ_HANDLE</p>
+    </div>
+    <div class="mono">OXBLOOD © 2026 · montaža koja sluša<br>rez na beat · rediteljski plan · tvoja reč je zakon</div>
+  </div>
+</footer>
+
+<script>
+/* ================= beat timeline u hero-u ================= */
+(function(){
+  const bl=document.getElementById('beatline');
+  const N=64;
+  for(let i=0;i<N;i++){
+    const t=document.createElement('div');
+    t.className='tick'+((i>=14&&i<30)||(i>=46&&i<58)?' drop':'');
+    t.style.animationDelay=(i%4)*0.511+'s';
+    t.style.maxHeight=((i>=14&&i<30)||(i>=46&&i<58)?64:34)+'px';
+    bl.appendChild(t);
+  }
+})();
+
+/* ================= STEERING DEMO ================= */
+(function(){
+  const edl=document.getElementById('edl');
+  const consoleEl=document.getElementById('console');
+  const counter=document.getElementById('counter');
+  const promptsEl=document.getElementById('prompts');
+  const N=28;                       // vizuelno reprezentuje 124 reza
+  let cuts=[];
+
+  // gradja spota: intro(0-3) drop(4-10) vers(11-18) drop(19-26) outro(27)
+  function baseCuts(){
+    const arr=[];
+    for(let i=0;i<N;i++){
+      const drop=(i>=4&&i<=10)||(i>=19&&i<=26);
+      arr.push({
+        grade: drop?'warm':'cool',
+        fx: drop&&(i%3===0),
+        hero: i===4||i===19,
+        hold: i===3||i===18,       // pre-drop hold
+        merged:false
+      });
+    }
+    return arr;
+  }
+
+  function render(){
+    edl.innerHTML='';
+    cuts.forEach((c,i)=>{
+      const d=document.createElement('div');
+      d.className='cut '+(c.grade==='warm'?'warm':c.grade==='cool'?'cool':'mono2')
+        +(c.fx?' fx':'')+(c.hero?' hcut':'')+(c.hold||c.merged?' hold':'')+(c.gone?' gone':'');
+      d.dataset.i=i;
+      edl.appendChild(d);
+    });
+  }
+
+  function flashChanged(idxs){
+    idxs.forEach(i=>{
+      const el=edl.querySelector('[data-i="'+i+'"]');
+      if(el){el.classList.remove('changed');void el.offsetWidth;el.classList.add('changed');}
+    });
+  }
+
+  function typeConsole(lines){
+    consoleEl.innerHTML='';
+    let li=0;
+    function typeLine(){
+      if(li>=lines.length){consoleEl.innerHTML+='<span class="cursor"></span>';return;}
+      const div=document.createElement('div');
+      div.innerHTML=lines[li].html;
+      consoleEl.appendChild(div);
+      li++;setTimeout(typeLine,lines[li-1].delay||420);
+    }
+    typeLine();
+  }
+
+  const PROMPTS=[
+    {
+      label:'„toplije boje u dropu"',
+      apply(){
+        const ch=[];
+        cuts.forEach((c,i)=>{if((i>=4&&i<=10)||(i>=19&&i<=26)){c.grade='warm';ch.push(i)}});
+        return {ch,diff:'15/124 rezova — samo drop sekcije',why:'grade iz palete arca (P20/P21) — strofe netaknute'};
+      }
+    },
+    {
+      label:'„manje efekata u strofi"',
+      apply(){
+        const ch=[];
+        cuts.forEach((c,i)=>{if(i>=11&&i<=18&&c.fx){c.fx=false;ch.push(i)}});
+        cuts.forEach((c,i)=>{if(i>=11&&i<=18&&i%4===1){c.fx=false;ch.push(i)}});
+        return {ch:[...new Set(ch)],diff:'4/124 reza — budžet efekata u strofi ×0.5',why:'efekti su začin, ne jelo (P29)'};
+      }
+    },
+    {
+      label:'„drži taj kadar do sinta"',
+      apply(){
+        const ch=[];
+        // spoji 15,16,17 u jedan dugi hold
+        cuts[15].merged=true;cuts[16].gone=true;cuts[17].gone=true;ch.push(15,16,17);
+        return {ch:[15],diff:'2 reza uklonjena — jedan neprekinut kadar 5.6s',why:'tvoja reč > beat grid; izlazni rez pada na sint'};
+      }
+    },
+    {
+      label:'„klimaks neka bude krupni plan"',
+      apply(){
+        cuts[19].hero=false;cuts[24].hero=true;cuts[24].fx=false;
+        return {ch:[19,24],diff:'1/124 rezova — samo klimaks',why:'hero klimaks (P11); heroji igraju čisti (P33)'};
+      }
+    },
+    {
+      label:'„4 reza na 4 sloga teksta"',
+      apply(){
+        // podeli cut 12 vizuelno: fx pulse na 11-14
+        const ch=[11,12,13,14];
+        ch.forEach(i=>{cuts[i].grade='mono2';cuts[i].fx=false});
+        return {ch,diff:'word-sync: mi·ris·man·da — rezovi na vokalu',why:'rezovi na slogove, prvi najduži — tvoj cut grid'};
+      }
+    },
+    {
+      label:'↺ resetuj',
+      apply(){
+        cuts=baseCuts();
+        return {ch:[],diff:'vraćeno na plan',why:'isti ledger = identičan spot, uvek (determinizam)'};
+      }
+    }
+  ];
+
+  PROMPTS.forEach(p=>{
+    const b=document.createElement('button');
+    b.className='prompt';b.textContent=p.label;
+    b.onclick=()=>{
+      document.querySelectorAll('.prompt').forEach(x=>x.classList.remove('active'));
+      b.classList.add('active');
+      const r=p.apply();
+      render();
+      setTimeout(()=>flashChanged(r.ch),30);
+      counter.textContent='124 reza · izmena: '+(r.ch.length? r.ch.length+' ciljano':'—');
+      typeConsole([
+        {html:'→ <span class="diff">'+r.diff+'</span>',delay:500},
+        {html:'&nbsp;&nbsp;why: <span class="why">'+r.why+'</span>'}
+      ]);
+    };
+    promptsEl.appendChild(b);
+  });
+
+  cuts=baseCuts();render();
+})();
+
+/* ================= reveal on scroll ================= */
+(function(){
+  const io=new IntersectionObserver(es=>es.forEach(e=>{
+    if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target)}
+  }),{threshold:.12});
+  document.querySelectorAll('.reveal').forEach(el=>io.observe(el));
+})();
+</script>
+</body>
+</html>
