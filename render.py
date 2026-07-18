@@ -48,6 +48,9 @@ def probe_dims(path):
 
 
 def render_segment(source, entry, fps, nframes, out_path, w=effects.W, h=effects.H):
+    # a cut may carry its own source file (e.g. a generated/external clip);
+    # start_in_source is then relative to THAT file
+    source = entry.get("source_file") or source
     effect = entry["effect"]
     grade = entry.get("grade", "none")
     src_start = entry["start_in_source"]

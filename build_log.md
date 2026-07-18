@@ -659,3 +659,24 @@ nobody talks, so the voice reads as voice-over.
   ending the film on an unbroken slow-motion scene while the spoken outro
   plays. Verified: same scene at 108.3/111.5/114.8/118.2, splice invisible.
 out_song2_v6.mp4.
+
+## reinvention-gen branch — GEN-AI experiment: silent whisper scene ✅
+First generative-AI shot in the pipeline, isolated on its own branch.
+- **Scene ID:** the whisper scene found via face-count/scale candidates + visual
+  confirm — shots #17/#18 are the same whisper sequence (two angles); #18 is in
+  the cut at 44.30-46.14s.
+- **Generation:** extracted a full-res frame (43.4s), uploaded to Higgsfield,
+  image-to-video via kling3_0_turbo (3s, 720p, 4.5 credits of 100): "lips
+  closed, not speaking, subtle breathing, faint sway". Result kept the scene's
+  identity (styling, room, even the source watermark), aspect auto-matched the
+  start frame (1156x796), mouth closed throughout — verified on frames.
+- **Splice:** render.py now honours per-cut `source_file` (external/generated
+  clips as first-class EDL citizens; start_in_source relative to that file).
+  Injected into the 44.304 slot by hand-editing edl.json (the EDL contract),
+  same grade (cool) applied by the pipeline for consistency. out_song2_gen.mp4.
+- **Honest caveats:** (1) generated assets are FILES, not re-derivable — the
+  EDL references gen_whisper.mp4 (md5 in repo log); regeneration would produce
+  a different clip; (2) manual EDL injection — a `gen` ledger op (prompt +
+  model + slot) would make this reproducible-by-reference; (3) this was the
+  favourable case (near-still intimate two-shot); talking-head lip-sync removal
+  on moving shots remains the hard version.
