@@ -610,3 +610,16 @@ can now name WHICH shot fills their cut grid and from which source in-point.
 Result: one 5.57s held slot (66.97->72.54) on shot #2 with its original
 in-point, out-cut landing exactly on the second synth (already a beat-grid
 boundary); miris-mandarine word-sync untouched. out_song2_v4.mp4.
+
+## reinvention branch — chorus moment: flash + beat-flicker (effects override) ✅
+Owner picked "nightclub" for the main drop ("Karmin i benzin, ukus ove noći",
+81.8-85.0s). `cutpoints` extended with per-sub-slot `effects` override, and
+CONSUMABLE kinds now include `detonation` (owner's grid may replace a planned
+detonation; inviolable holds stay protected). The moment: the drop-frame shot
+(#25, 3.1s source — covers the whole line) plays flash (81.804-82.268, one
+beat, white blast on "KAR-") then continues the SAME take under beat-flicker
+to 85.008 (out-cut on the beat right after "noći"). Whisper words + beat grid
+agreed within one frame (Karmin @81.76 vs downbeat @81.804). in-point clamp
+gave a 0.08s splice overlap — invisible under the flash transition.
+out_song2_v5.mp4. Note: fills after a consumed region reshuffle (RNG stream);
+authored moments are exact.

@@ -255,6 +255,8 @@ def main():
                     help="optional comma-separated shot index per sub-slot")
     cu.add_argument("--in-points", default=None,
                     help="optional comma-separated source in-point per sub-slot")
+    cu.add_argument("--effects", default=None,
+                    help="optional comma-separated effect per sub-slot")
     cu.add_argument("--note", default="word-sync cuts")
     cu.add_argument("--scope", default="video")
 
@@ -360,6 +362,8 @@ def main():
             op["shots"] = [int(x) for x in args.shots.split(",")]
         if args.in_points:
             op["in_points"] = [float(x) for x in args.in_points.split(",")]
+        if args.effects:
+            op["effects"] = [x.strip() for x in args.effects.split(",")]
         path = store_for(args.scope)
         store = load(path)
         e = add(store, path, "manual", None, args.scope, op)

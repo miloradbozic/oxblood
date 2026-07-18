@@ -260,15 +260,17 @@ class Compiler:
         # partially-overlapping fill slots are truncated at the region edges,
         # interior beat boundaries are removed, and exactly len(times)-1
         # `word_sync` slots are inserted (one shot per syllable).
+        CONSUMABLE = ("fill", "word_sync", "detonation")   # owner's grid may
+        # replace these; the inviolable holds (P10/P31) stay protected.
         for region in self.cut_regions:
             times = sorted(region["times"])
             r0, r1 = times[0], times[-1]
             donor = next((s for s in slots
-                          if s["kind"] == "fill" and s["t0"] <= r0 < s["t1"]),
+                          if s["kind"] in CONSUMABLE and s["t0"] <= r0 < s["t1"]),
                          slots[0])
             rebuilt = []
             for sl in slots:
-                if sl["kind"] != "fill" or sl["t1"] <= r0 + 0.02 \
+                if sl["kind"] not in CONSUMABLE or sl["t1"] <= r0 + 0.02 \
                    or sl["t0"] >= r1 - 0.02:
                     rebuilt.append(sl)               # untouched
                     continue
@@ -282,13 +284,16 @@ class Compiler:
             words = [dict(donor, t0=a, t1=b, kind="word_sync",
                           note=region.get("note", "word-sync"))
                      for a, b in zip(times[:-1], times[1:])]
-            for j, w in enumerate(words):        # owner-named shots / in-points
+            for j, w in enumerate(words):   # owner-named shots/in-points/effects
                 shots_ov = region.get("shots")
                 ins_ov = region.get("in_points")
+                fx_ov = region.get("effects")
                 if shots_ov and j < len(shots_ov):
                     w["shot_override"] = shots_ov[j]
                 if ins_ov and j < len(ins_ov):
                     w["in_override"] = ins_ov[j]
+                if fx_ov and j < len(fx_ov):
+                    w["effect_override"] = fx_ov[j]
             rebuilt[insert_at:insert_at] = words
             slots = sorted(rebuilt, key=lambda s: s["t0"])
         return slots
@@ -369,10 +374,13 @@ class Compiler:
                 shot = self._named_shot(self.T["holds"]["confident"]["candidate_shots"], D)
                 why = "confident hold >=8s (P31)"
             elif sl["kind"] == "word_sync":
+                if sl.get("effect_override"):
+                    effect = sl["effect_override"]
                 if sl.get("shot_override") is not None:
                     shot = self.shots[sl["shot_override"]]
                     why = (f"held scene (you) — \"{sl.get('note', '')}\"; "
-                           "your cut grid, your shot")
+                           "your cut grid, your shot"
+                           + (f", {effect}" if effect != "cut" else ""))
                 else:
                     bucket = self.sample_bucket(si)
                     shot = self.pick_fill_shot(sl["energy"], D, bucket)
