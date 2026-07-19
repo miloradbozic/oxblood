@@ -26,3 +26,6 @@ outs/
 claude sessions remember.md
 ambient_test.wav
 lyrics_words.json
+
+# Local Netlify folder
+.netlify

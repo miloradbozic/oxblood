@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>OXBLOOD — got it</title>
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,600;0,800;1,400&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0c0909;--ox:#8f2323;--ox-bright:#c23a3a;--bone:#eae3d4;--bone-dim:#9c948a;--line:#2a2020;
+  --mono:'IBM Plex Mono',ui-monospace,monospace;--serif:'Playfair Display',Georgia,serif}
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:var(--bg);color:var(--bone);font-family:var(--serif);min-height:100vh;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px}
+body::after{content:"";position:fixed;inset:0;pointer-events:none;opacity:.05;
+  background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+.kicker{font-family:var(--mono);color:var(--ox-bright);font-size:.8rem;letter-spacing:.28em;text-transform:uppercase;margin-bottom:22px}
+h1{font-weight:800;font-size:clamp(2rem,6vw,3.6rem);line-height:1.1}
+h1 em{font-style:italic;font-weight:400;color:var(--ox-bright)}
+p{font-family:var(--mono);color:var(--bone-dim);margin-top:20px;font-size:.9rem;max-width:440px;line-height:1.7}
+a{display:inline-block;margin-top:36px;font-family:var(--mono);font-size:.85rem;letter-spacing:.08em;
+  color:var(--bone);text-decoration:none;border:1px solid var(--ox);padding:12px 24px;border-radius:2px;transition:.2s}
+a:hover{background:var(--ox)}
+</style>
+</head>
+<body>
+  <div class="kicker">message received</div>
+  <h1>Got it. <em>Now send the song.</em></h1>
+  <p>I'll get back to you within a day. If you already have the track and footage ready, have the links warm — first version lands in 48–72h.</p>
+  <a href="/">&larr; back to the site</a>
+</body>
+</html>

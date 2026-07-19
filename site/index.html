@@ -112,7 +112,9 @@ h2 em{font-style:italic;color:var(--ox-bright)}
 
 /* ---------- example / video ---------- */
 .player{margin-top:56px;position:relative;background:#000;border:1px solid var(--line);border-radius:4px;overflow:hidden}
-.player .film-edge{position:absolute;top:0;bottom:0;width:26px;background:repeating-linear-gradient(to bottom,transparent 0 10px,var(--line) 10px 22px);z-index:2;pointer-events:none}
+.player .film-edge{position:absolute;top:0;bottom:0;width:26px;background:repeating-linear-gradient(to bottom,transparent 0 10px,var(--line) 10px 22px);z-index:2;pointer-events:none;
+  -webkit-mask-image:linear-gradient(to bottom,#000 0,#000 calc(100% - 72px),transparent calc(100% - 20px));
+  mask-image:linear-gradient(to bottom,#000 0,#000 calc(100% - 72px),transparent calc(100% - 20px))}
 .player .film-edge.l{left:0}.player .film-edge.r{right:0}
 .player video{display:block;width:100%;height:auto;aspect-ratio:1048/720;object-fit:cover;background:#000}
 .player-caption{margin-top:18px;display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:10px}
@@ -152,6 +154,17 @@ footer .wrap{display:flex;justify-content:space-between;align-items:flex-end;fle
 .foot-cta h2{font-size:clamp(1.6rem,3.5vw,2.4rem)}
 footer .mono{color:var(--bone-dim);font-size:.75rem;letter-spacing:.1em}
 footer a{color:var(--bone)}
+
+/* contact form */
+.cform{margin-top:26px;max-width:520px;display:flex;flex-direction:column;gap:12px}
+.cform .row{display:flex;gap:12px;flex-wrap:wrap}
+.cform .row input{flex:1;min-width:200px}
+.cform input,.cform textarea{background:var(--bg2);border:1px solid var(--line);border-radius:2px;
+  color:var(--bone);font-family:var(--mono);font-size:.88rem;padding:13px 15px;width:100%;resize:vertical}
+.cform input::placeholder,.cform textarea::placeholder{color:var(--bone-dim);opacity:.7}
+.cform input:focus,.cform textarea:focus{outline:none;border-color:var(--ox)}
+.cform button{align-self:flex-start;border:none;cursor:pointer;margin-top:4px}
+.cform .hp{position:absolute;left:-9999px}
 
 /* reveal on scroll */
 .reveal{opacity:0;transform:translateY(26px);transition:opacity .7s ease,transform .7s ease}
@@ -263,7 +276,7 @@ footer a{color:var(--bone)}
     <p class="lead reveal">On this project: cuts timed to the syllables of the lyrics, a shot held exactly until a synth hit, a look into the camera generated right before the drop — all of it ordered in plain speech.</p>
     <div class="player reveal">
       <div class="film-edge l"></div><div class="film-edge r"></div>
-      <video controls playsinline preload="metadata" poster="poster.jpg">
+      <video controls controlslist="nodownload" playsinline preload="metadata" poster="poster.jpg">
         <source src="spot.mp4" type="video/mp4">
       </video>
     </div>
@@ -353,8 +366,17 @@ footer a{color:var(--bone)}
     <div class="foot-cta">
       <div class="sec-label">contact</div>
       <h2>Got a song?<br><em>Let's give it a video.</em></h2>
-      <p style="margin-top:18px"><a class="btn btn-primary" href="mailto:YOUR@EMAIL.COM?subject=A%20video%20for%20my%20song">YOUR@EMAIL.COM</a></p>
-      <p class="mono" style="margin-top:14px">instagram: @YOUR_HANDLE</p>
+      <form class="cform" name="song" method="POST" action="/thanks.html" data-netlify="true" netlify-honeypot="bot-field">
+        <input type="hidden" name="form-name" value="song">
+        <p class="hp"><label>leave this empty <input name="bot-field"></label></p>
+        <div class="row">
+          <input type="text" name="name" placeholder="your name / artist name" required>
+          <input type="email" name="email" placeholder="your email" required>
+        </div>
+        <input type="url" name="link" placeholder="link to your song or footage (optional)">
+        <textarea name="message" rows="4" placeholder="tell me about the song — genre, mood, what footage you have" required></textarea>
+        <button class="btn btn-primary" type="submit">SEND IT</button>
+      </form>
     </div>
     <div class="mono">OXBLOOD © 2026 · editing that listens<br>cut on the beat · a director's plan · your word is law</div>
   </div>
