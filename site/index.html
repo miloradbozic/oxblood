@@ -1,0 +1,535 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>OXBLOOD — editing that listens</title>
+<meta name="description" content="Send a song and raw footage. Get back a directed music video — cut on the beat, planned like a director, changed with plain sentences.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,600;0,800;1,400&family=IBM+Plex+Mono:wght@400;500&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0c0909;
+  --bg2:#120d0d;
+  --ox:#8f2323;
+  --ox-bright:#c23a3a;
+  --bone:#eae3d4;
+  --bone-dim:#9c948a;
+  --line:#2a2020;
+  --mono:'IBM Plex Mono',ui-monospace,monospace;
+  --serif:'Playfair Display',Georgia,serif;
+  --sans:'Inter',system-ui,sans-serif;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--bone);font-family:var(--sans);line-height:1.6;overflow-x:hidden}
+::selection{background:var(--ox);color:var(--bone)}
+
+/* film grain */
+body::after{content:"";position:fixed;inset:0;pointer-events:none;opacity:.05;z-index:999;
+  background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+
+.wrap{max-width:1100px;margin:0 auto;padding:0 24px}
+.mono{font-family:var(--mono)}
+
+/* ---------- nav ---------- */
+nav{position:fixed;top:0;left:0;right:0;z-index:100;background:rgba(12,9,9,.82);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+nav .wrap{display:flex;align-items:center;justify-content:space-between;height:60px}
+.logo{font-family:var(--serif);font-weight:800;font-size:1.35rem;letter-spacing:.04em;color:var(--bone);text-decoration:none}
+.logo b{color:var(--ox-bright)}
+nav ul{display:flex;gap:26px;list-style:none}
+nav a{color:var(--bone-dim);text-decoration:none;font-size:.85rem;letter-spacing:.06em;text-transform:uppercase;font-family:var(--mono)}
+nav a:hover{color:var(--bone)}
+.cta-mini{border:1px solid var(--ox);padding:7px 16px;border-radius:2px;color:var(--bone)!important}
+.cta-mini:hover{background:var(--ox)}
+
+/* ---------- hero ---------- */
+.hero{min-height:100vh;display:flex;flex-direction:column;justify-content:center;position:relative;padding-top:60px}
+.kicker{font-family:var(--mono);color:var(--ox-bright);font-size:.8rem;letter-spacing:.28em;text-transform:uppercase;margin-bottom:22px}
+.hero h1{font-family:var(--serif);font-weight:800;font-size:clamp(2.6rem,7vw,5.2rem);line-height:1.04;letter-spacing:-.01em}
+.hero h1 em{font-style:italic;font-weight:400;color:var(--ox-bright)}
+.hero .sub{margin-top:26px;max-width:560px;color:var(--bone-dim);font-size:1.08rem}
+.hero .sub b{color:var(--bone);font-weight:600}
+.hero-ctas{margin-top:38px;display:flex;gap:16px;flex-wrap:wrap}
+.btn{display:inline-block;text-decoration:none;font-family:var(--mono);font-size:.9rem;letter-spacing:.08em;padding:14px 28px;border-radius:2px;transition:.2s}
+.btn-primary{background:var(--ox);color:var(--bone)}
+.btn-primary:hover{background:var(--ox-bright);transform:translateY(-1px)}
+.btn-ghost{border:1px solid var(--line);color:var(--bone-dim)}
+.btn-ghost:hover{border-color:var(--ox);color:var(--bone)}
+
+/* beat timeline behind the hero */
+.beatline{position:absolute;left:0;right:0;bottom:70px;height:64px;display:flex;align-items:flex-end;gap:0;padding:0 24px;opacity:.8}
+.beatline .tick{flex:1;height:100%;background:var(--line);margin:0 1px;border-radius:1px 1px 0 0;transform-origin:bottom;animation:pulse 2.043s infinite}
+.beatline .tick.drop{background:var(--ox)}
+@keyframes pulse{0%,100%{transform:scaleY(.35)}4%{transform:scaleY(1)}18%{transform:scaleY(.45)}}
+.beatline-label{position:absolute;bottom:36px;left:24px;font-family:var(--mono);font-size:.68rem;color:var(--bone-dim);letter-spacing:.14em}
+
+/* ---------- sections ---------- */
+section{padding:110px 0;border-top:1px solid var(--line)}
+.sec-label{font-family:var(--mono);color:var(--ox-bright);font-size:.75rem;letter-spacing:.3em;text-transform:uppercase;margin-bottom:14px}
+h2{font-family:var(--serif);font-weight:600;font-size:clamp(1.8rem,4vw,2.8rem);line-height:1.15;margin-bottom:18px}
+h2 em{font-style:italic;color:var(--ox-bright)}
+.lead{color:var(--bone-dim);max-width:640px;font-size:1.05rem}
+
+/* steps */
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:1px;background:var(--line);margin-top:56px;border:1px solid var(--line)}
+.step{background:var(--bg2);padding:34px 26px;position:relative}
+.step .n{font-family:var(--mono);color:var(--ox-bright);font-size:.75rem;letter-spacing:.2em}
+.step h3{font-family:var(--serif);font-size:1.35rem;margin:14px 0 10px;font-weight:600}
+.step p{color:var(--bone-dim);font-size:.92rem}
+.step .tag{display:inline-block;margin-top:14px;font-family:var(--mono);font-size:.68rem;color:var(--bone-dim);border:1px solid var(--line);padding:3px 9px;border-radius:2px;letter-spacing:.1em}
+
+/* ---------- STEERING DEMO ---------- */
+.demo-shell{margin-top:56px;border:1px solid var(--line);background:var(--bg2);border-radius:4px;overflow:hidden}
+.demo-head{display:flex;justify-content:space-between;align-items:center;padding:14px 20px;border-bottom:1px solid var(--line)}
+.demo-head .t{font-family:var(--mono);font-size:.75rem;letter-spacing:.18em;color:var(--bone-dim)}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--ox-bright);margin-right:8px;animation:blink 2s infinite}
+@keyframes blink{50%{opacity:.3}}
+
+.edl{display:flex;gap:3px;padding:26px 20px 8px;align-items:flex-end;min-height:120px}
+.cut{flex:1;min-width:0;height:58px;border-radius:2px;background:#241a1a;position:relative;transition:all .45s cubic-bezier(.2,.8,.2,1);cursor:default}
+.cut.warm{background:#4a2a18}
+.cut.cool{background:#1c2a33}
+.cut.mono2{background:#2a2a2a}
+.cut.hcut{box-shadow:inset 0 -4px 0 var(--ox-bright)}
+.cut.fx::after{content:"";position:absolute;top:5px;right:5px;width:6px;height:6px;border-radius:50%;background:var(--ox-bright)}
+.cut.hold{height:78px}
+.cut.changed{animation:flash .9s ease}
+.cut.gone{flex:0.0001;opacity:0}
+@keyframes flash{0%{box-shadow:0 0 0 2px var(--ox-bright);transform:translateY(-8px)}100%{box-shadow:none;transform:none}}
+.edl-axis{position:relative;height:16px;margin:0 20px 4px;font-family:var(--mono);font-size:.62rem;color:var(--bone-dim);letter-spacing:.1em}
+.edl-axis span{position:absolute;transform:translateX(-50%)}
+
+.prompts{display:flex;flex-wrap:wrap;gap:10px;padding:18px 20px;border-top:1px solid var(--line)}
+.prompt{font-family:var(--mono);font-size:.82rem;background:none;border:1px solid var(--line);color:var(--bone);padding:10px 16px;border-radius:20px;cursor:pointer;transition:.2s}
+.prompt:hover{border-color:var(--ox-bright);background:rgba(143,35,35,.12)}
+.prompt.active{background:var(--ox);border-color:var(--ox)}
+.console{padding:16px 20px;border-top:1px solid var(--line);font-family:var(--mono);font-size:.82rem;min-height:74px;color:var(--bone-dim)}
+.console .diff{color:var(--ox-bright)}
+.console .why{color:var(--bone)}
+.cursor{display:inline-block;width:8px;height:14px;background:var(--ox-bright);vertical-align:middle;animation:blink 1s infinite}
+
+/* ---------- example / video ---------- */
+.player{margin-top:56px;position:relative;background:#000;border:1px solid var(--line);border-radius:4px;overflow:hidden}
+.player .film-edge{position:absolute;top:0;bottom:0;width:26px;background:repeating-linear-gradient(to bottom,transparent 0 10px,var(--line) 10px 22px);z-index:2;pointer-events:none;
+  -webkit-mask-image:linear-gradient(to bottom,#000 0,#000 calc(100% - 72px),transparent calc(100% - 20px));
+  mask-image:linear-gradient(to bottom,#000 0,#000 calc(100% - 72px),transparent calc(100% - 20px))}
+.player .film-edge.l{left:0}.player .film-edge.r{right:0}
+.player video{display:block;width:100%;height:auto;aspect-ratio:1048/720;object-fit:cover;background:#000}
+.player-caption{margin-top:18px;display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:10px}
+.player-caption .quote{font-family:var(--serif);font-style:italic;font-size:1.35rem}
+.player-caption .who{font-family:var(--mono);font-size:.72rem;color:var(--bone-dim);letter-spacing:.12em}
+
+/* principles marquee */
+.marquee{overflow:hidden;border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:16px 0;margin-top:70px;white-space:nowrap}
+.marquee .track{display:inline-block;animation:scroll 42s linear infinite;font-family:var(--mono);font-size:.8rem;color:var(--bone-dim);letter-spacing:.1em}
+.marquee b{color:var(--ox-bright);font-weight:500}
+@keyframes scroll{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+
+/* ---------- pricing ---------- */
+.plans{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:22px;margin-top:56px}
+.plan{border:1px solid var(--line);background:var(--bg2);padding:36px 30px;border-radius:4px;position:relative;transition:.25s}
+.plan:hover{transform:translateY(-4px);border-color:#3a2c2c}
+.plan.featured{border-color:var(--ox)}
+.plan .name{font-family:var(--mono);font-size:.75rem;letter-spacing:.24em;text-transform:uppercase;color:var(--bone-dim)}
+.plan .price{font-family:var(--serif);font-size:2.4rem;font-weight:600;margin:16px 0 4px}
+.plan .per{color:var(--bone-dim);font-size:.85rem;margin-bottom:22px}
+.plan ul{list-style:none}
+.plan li{padding:9px 0;border-top:1px solid var(--line);color:var(--bone-dim);font-size:.92rem}
+.plan li b{color:var(--bone);font-weight:500}
+.plan .badge{position:absolute;top:-11px;left:30px;background:var(--ox);font-family:var(--mono);font-size:.65rem;letter-spacing:.18em;padding:4px 12px;border-radius:2px}
+
+/* faq */
+.faq{margin-top:50px;max-width:760px}
+details{border-top:1px solid var(--line);padding:20px 0}
+summary{cursor:pointer;font-weight:600;font-size:1.02rem;list-style:none;display:flex;justify-content:space-between;align-items:center}
+summary::after{content:"+";font-family:var(--mono);color:var(--ox-bright);font-size:1.2rem;transition:.2s}
+details[open] summary::after{transform:rotate(45deg)}
+details p{margin-top:12px;color:var(--bone-dim);font-size:.95rem;max-width:620px}
+
+/* footer */
+footer{border-top:1px solid var(--line);padding:70px 0 50px}
+footer .wrap{display:flex;justify-content:space-between;align-items:flex-end;flex-wrap:wrap;gap:30px}
+.foot-cta h2{font-size:clamp(1.6rem,3.5vw,2.4rem)}
+footer .mono{color:var(--bone-dim);font-size:.75rem;letter-spacing:.1em}
+footer a{color:var(--bone)}
+
+/* contact form */
+.cform{margin-top:26px;max-width:520px;display:flex;flex-direction:column;gap:12px}
+.cform .row{display:flex;gap:12px;flex-wrap:wrap}
+.cform .row input{flex:1;min-width:200px}
+.cform input,.cform textarea{background:var(--bg2);border:1px solid var(--line);border-radius:2px;
+  color:var(--bone);font-family:var(--mono);font-size:.88rem;padding:13px 15px;width:100%;resize:vertical}
+.cform input::placeholder,.cform textarea::placeholder{color:var(--bone-dim);opacity:.7}
+.cform input:focus,.cform textarea:focus{outline:none;border-color:var(--ox)}
+.cform button{align-self:flex-start;border:none;cursor:pointer;margin-top:4px}
+.cform .hp{position:absolute;left:-9999px}
+
+/* reveal on scroll */
+.reveal{opacity:0;transform:translateY(26px);transition:opacity .7s ease,transform .7s ease}
+.reveal.in{opacity:1;transform:none}
+
+@media(max-width:720px){
+  nav ul li:not(:last-child){display:none}
+  .beatline{bottom:40px}
+}
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="wrap">
+    <a class="logo" href="#">OX<b>BLOOD</b></a>
+    <ul>
+      <li><a href="#how">How it works</a></li>
+      <li><a href="#steering">Steering</a></li>
+      <li><a href="#example">Example</a></li>
+      <li><a href="#pricing">Pricing</a></li>
+      <li><a class="cta-mini" href="#contact">First video</a></li>
+    </ul>
+  </div>
+</nav>
+
+<!-- ============ HERO ============ -->
+<header class="hero">
+  <div class="wrap">
+    <div class="kicker">editing that listens · beat-locked · a director's plan</div>
+    <h1>Send a song.<br>Send raw footage.<br>Get a <em>directed</em> video.</h1>
+    <p class="sub">Not a template, not a filter — <b>an editor with a plan</b>: it reads the song's structure, saves the strongest shot for the drop, holds still before the hit. And when you want a change — <b>you say it in a sentence.</b></p>
+    <div class="hero-ctas">
+      <a class="btn btn-primary" href="#contact">First video — let's talk</a>
+      <a class="btn btn-ghost" href="#steering">See how you steer it ↓</a>
+    </div>
+  </div>
+  <div class="beatline" id="beatline" aria-hidden="true"></div>
+  <div class="beatline-label">117.5 BPM · every cut on the beat</div>
+</header>
+
+<!-- ============ HOW IT WORKS ============ -->
+<section id="how">
+  <div class="wrap">
+    <div class="sec-label reveal">process</div>
+    <h2 class="reveal">From raw footage to a finished video — <em>in 48h</em></h2>
+    <p class="lead reveal">The system watches and listens first, writes a plan like a director, and only then cuts. Every cut knows why it exists.</p>
+    <div class="steps">
+      <div class="step reveal">
+        <div class="n">01 / LISTENING</div>
+        <h3>Footage Report</h3>
+        <p>Every shot analyzed: who's in it, how steady it is, what the colors are, where the movement peaks. And the song: where the drop hits, where it builds, where it goes quiet.</p>
+        <span class="tag">83 shots · 4 heroes · 2 drops</span>
+      </div>
+      <div class="step reveal">
+        <div class="n">02 / THE PLAN</div>
+        <h3>Treatment</h3>
+        <p>A director's plan before the first cut: the strongest shot is saved for the finale, colors travel through the song, it holds calm before the drop. A readable document — you see what was decided.</p>
+        <span class="tag">best hero → final drop</span>
+      </div>
+      <div class="step reveal">
+        <div class="n">03 / THE CUT</div>
+        <h3>The Video</h3>
+        <p>Every cut lands on the beat — frame-accurate. Effects come from one palette, not a fairground. In 48h you have the full video, plus vertical cuts for socials.</p>
+        <span class="tag">cuts within 1 frame of the beat</span>
+      </div>
+      <div class="step reveal">
+        <div class="n">04 / YOUR WORD</div>
+        <h3>Steering</h3>
+        <p>"Less effects in the verse." "Hold that shot until the synth." "She should look into the camera before the drop." — changes in plain sentences, and <b>only</b> what you named changes.</p>
+        <span class="tag">1 sentence = 1 change</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ STEERING DEMO ============ -->
+<section id="steering">
+  <div class="wrap">
+    <div class="sec-label reveal">interactive · try it</div>
+    <h2 class="reveal">Say a sentence — <em>the video changes.</em></h2>
+    <p class="lead reveal">This is the real principle of the system: your change touches only what you named. The rest of the video stays untouched — down to the frame. Click one:</p>
+
+    <div class="demo-shell reveal">
+      <div class="demo-head">
+        <span class="t"><span class="dot"></span>EDL — the video's cut list</span>
+        <span class="t" id="counter">124 cuts · 0 changes</span>
+      </div>
+      <div class="edl" id="edl"></div>
+      <div class="edl-axis"><span style="left:1%;transform:none">0:00</span><span style="left:7%">intro</span><span style="left:26%">drop</span><span style="left:53%">verse</span><span style="left:81%">drop</span><span style="left:99%;transform:translateX(-100%)">1:58</span></div>
+      <div class="prompts" id="prompts"></div>
+      <div class="console" id="console">→ pick a sentence above<span class="cursor"></span></div>
+    </div>
+  </div>
+
+  <div class="marquee" aria-hidden="true">
+    <span class="track">
+      <b>P7</b>&nbsp; the strongest shot is saved for the last drop &nbsp;·&nbsp; <b>P10</b>&nbsp; before the drop — one calm unbroken shot &nbsp;·&nbsp; <b>P25</b>&nbsp; the motif returns, stronger every time &nbsp;·&nbsp; <b>P27</b>&nbsp; the ending rhymes with the opening &nbsp;·&nbsp; <b>P29</b>&nbsp; effects are seasoning, not the meal &nbsp;·&nbsp; <b>P31</b>&nbsp; at least once — a shot that's allowed to breathe &nbsp;·&nbsp; <b>P33</b>&nbsp; hero shots play clean, no effects &nbsp;·&nbsp; <b>P36</b>&nbsp; never cut through silence &nbsp;·&nbsp;
+      <b>P7</b>&nbsp; the strongest shot is saved for the last drop &nbsp;·&nbsp; <b>P10</b>&nbsp; before the drop — one calm unbroken shot &nbsp;·&nbsp; <b>P25</b>&nbsp; the motif returns, stronger every time &nbsp;·&nbsp; <b>P27</b>&nbsp; the ending rhymes with the opening &nbsp;·&nbsp; <b>P29</b>&nbsp; effects are seasoning, not the meal &nbsp;·&nbsp; <b>P31</b>&nbsp; at least once — a shot that's allowed to breathe &nbsp;·&nbsp; <b>P33</b>&nbsp; hero shots play clean, no effects &nbsp;·&nbsp; <b>P36</b>&nbsp; never cut through silence &nbsp;·&nbsp;
+    </span>
+  </div>
+</section>
+
+<!-- ============ EXAMPLE ============ -->
+<section id="example">
+  <div class="wrap">
+    <div class="sec-label reveal">real work</div>
+    <h2 class="reveal">Real video. Real song. <em>Changed by sentences.</em></h2>
+    <p class="lead reveal">On this project: cuts timed to the syllables of the lyrics, a shot held exactly until a synth hit, a look into the camera generated right before the drop — all of it ordered in plain speech.</p>
+    <div class="player reveal">
+      <div class="film-edge l"></div><div class="film-edge r"></div>
+      <video controls controlslist="nodownload" playsinline preload="metadata" poster="poster.jpg">
+        <source src="spot.mp4" type="video/mp4">
+      </video>
+    </div>
+    <div class="player-caption reveal">
+      <span class="quote">&bdquo;Uf, kida.&rdquo;</span>
+      <span class="who">— THE ARTIST, AFTER THE FIRST VERSION &nbsp;(&asymp; &ldquo;DAMN, IT SLAPS&rdquo;)</span>
+    </div>
+  </div>
+</section>
+
+<!-- ============ PRICING ============ -->
+<section id="pricing">
+  <div class="wrap">
+    <div class="sec-label reveal">the offer</div>
+    <h2 class="reveal">Less than a day in the studio. <em>More than a template.</em></h2>
+    <div class="plans">
+      <div class="plan reveal">
+        <div class="name">First video</div>
+        <div class="price">Let's talk</div>
+        <div class="per">for early artists</div>
+        <ul>
+          <li><b>A full video</b> from your song + footage</li>
+          <li>2 rounds of sentence-changes</li>
+          <li>In return: feedback + portfolio permission</li>
+        </ul>
+      </div>
+      <div class="plan featured reveal">
+        <div class="badge">MOST COMMON</div>
+        <div class="name">Music video</div>
+        <div class="price">on request</div>
+        <div class="per">per song · 48–72h</div>
+        <ul>
+          <li><b>A directed video</b> — plan, heroes, color arc</li>
+          <li><b>3 rounds of changes</b> in plain sentences</li>
+          <li>Cut on the beat, frame-accurate</li>
+          <li>Full HD master</li>
+        </ul>
+      </div>
+      <div class="plan reveal">
+        <div class="name">Video + socials</div>
+        <div class="price">on request</div>
+        <div class="per">per song</div>
+        <ul>
+          <li>Everything in "Music video"</li>
+          <li><b>Vertical cuts</b> for TikTok / Reels</li>
+          <li>Moments timed to the lyrics</li>
+          <li>Gen-AI scene touches (on request)</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ FAQ ============ -->
+<section>
+  <div class="wrap">
+    <div class="sec-label reveal">questions</div>
+    <h2 class="reveal">What everyone asks</h2>
+    <div class="faq reveal">
+      <details>
+        <summary>What do I need to send?</summary>
+        <p>Your song (mp3/wav) and raw video footage — the more the better, but we work with little too. Phone footage is fine: the system judges what your material can carry and adapts the editing style to it.</p>
+      </details>
+      <details>
+        <summary>How do the changes work?</summary>
+        <p>You say what bothers you, in plain language: "bring the color back", "drop that scene with the text", "on the words 'miris mandarina' I want four cuts". Only that changes — the rest of the video stays identical, down to the frame. Your manual fixes survive every next version.</p>
+      </details>
+      <details>
+        <summary>Is this an AI template?</summary>
+        <p>No. The system writes a plan like a director — which scene carries the drop, how colors travel through the song, where it holds still — then cuts to that plan. Every cut can explain why it exists. A template can't do that.</p>
+      </details>
+      <details>
+        <summary>Who owns the video?</summary>
+        <p>You do. You bring the music and footage you have rights to; the finished video is yours to publish anywhere.</p>
+      </details>
+      <details>
+        <summary>How long does it take?</summary>
+        <p>First version in 48–72h from receiving your material. A round of changes usually lands the same day.</p>
+      </details>
+    </div>
+  </div>
+</section>
+
+<!-- ============ CONTACT ============ -->
+<footer id="contact">
+  <div class="wrap">
+    <div class="foot-cta">
+      <div class="sec-label">contact</div>
+      <h2>Got a song?<br><em>Let's give it a video.</em></h2>
+      <form class="cform" name="song" method="POST" action="/thanks.html" data-netlify="true" netlify-honeypot="bot-field">
+        <input type="hidden" name="form-name" value="song">
+        <p class="hp"><label>leave this empty <input name="bot-field"></label></p>
+        <div class="row">
+          <input type="text" name="name" placeholder="your name / artist name" required>
+          <input type="email" name="email" placeholder="your email" required>
+        </div>
+        <input type="url" name="link" placeholder="link to your song or footage (optional)">
+        <textarea name="message" rows="4" placeholder="tell me about the song — genre, mood, what footage you have" required></textarea>
+        <button class="btn btn-primary" type="submit">SEND IT</button>
+      </form>
+    </div>
+    <div class="mono">OXBLOOD © 2026 · editing that listens<br>cut on the beat · a director's plan · your word is law</div>
+  </div>
+</footer>
+
+<script>
+/* ================= beat timeline in the hero ================= */
+(function(){
+  const bl=document.getElementById('beatline');
+  const N=64;
+  for(let i=0;i<N;i++){
+    const t=document.createElement('div');
+    t.className='tick'+((i>=14&&i<30)||(i>=46&&i<58)?' drop':'');
+    t.style.animationDelay=(i%4)*0.511+'s';
+    t.style.maxHeight=((i>=14&&i<30)||(i>=46&&i<58)?64:34)+'px';
+    bl.appendChild(t);
+  }
+})();
+
+/* ================= STEERING DEMO ================= */
+(function(){
+  const edl=document.getElementById('edl');
+  const consoleEl=document.getElementById('console');
+  const counter=document.getElementById('counter');
+  const promptsEl=document.getElementById('prompts');
+  const N=28;                       // visually represents 124 cuts
+  let cuts=[];
+
+  // structure: intro(0-3) drop(4-10) verse(11-18) drop(19-26) outro(27)
+  function baseCuts(){
+    const arr=[];
+    for(let i=0;i<N;i++){
+      const drop=(i>=4&&i<=10)||(i>=19&&i<=26);
+      arr.push({
+        grade: drop?'warm':'cool',
+        fx: drop&&(i%3===0),
+        hero: i===4||i===19,
+        hold: i===3||i===18,       // pre-drop hold
+        merged:false
+      });
+    }
+    return arr;
+  }
+
+  function render(){
+    edl.innerHTML='';
+    cuts.forEach((c,i)=>{
+      const d=document.createElement('div');
+      d.className='cut '+(c.grade==='warm'?'warm':c.grade==='cool'?'cool':'mono2')
+        +(c.fx?' fx':'')+(c.hero?' hcut':'')+(c.hold||c.merged?' hold':'')+(c.gone?' gone':'');
+      d.dataset.i=i;
+      edl.appendChild(d);
+    });
+  }
+
+  function flashChanged(idxs){
+    idxs.forEach(i=>{
+      const el=edl.querySelector('[data-i="'+i+'"]');
+      if(el){el.classList.remove('changed');void el.offsetWidth;el.classList.add('changed');}
+    });
+  }
+
+  function typeConsole(lines){
+    consoleEl.innerHTML='';
+    let li=0;
+    function typeLine(){
+      if(li>=lines.length){consoleEl.innerHTML+='<span class="cursor"></span>';return;}
+      const div=document.createElement('div');
+      div.innerHTML=lines[li].html;
+      consoleEl.appendChild(div);
+      li++;setTimeout(typeLine,lines[li-1].delay||420);
+    }
+    typeLine();
+  }
+
+  const PROMPTS=[
+    {
+      label:'"warmer colors in the drop"',
+      apply(){
+        const ch=[];
+        cuts.forEach((c,i)=>{if((i>=4&&i<=10)||(i>=19&&i<=26)){c.grade='warm';ch.push(i)}});
+        return {ch,diff:'15/124 cuts — drop sections only',why:'grade from the palette arc (P20/P21) — verses untouched'};
+      }
+    },
+    {
+      label:'"less effects in the verse"',
+      apply(){
+        const ch=[];
+        cuts.forEach((c,i)=>{if(i>=11&&i<=18&&c.fx){c.fx=false;ch.push(i)}});
+        cuts.forEach((c,i)=>{if(i>=11&&i<=18&&i%4===1){c.fx=false;ch.push(i)}});
+        return {ch:[...new Set(ch)],diff:'4/124 cuts — verse effect budget ×0.5',why:'effects are seasoning, not the meal (P29)'};
+      }
+    },
+    {
+      label:'"hold that shot until the synth"',
+      apply(){
+        const ch=[];
+        cuts[15].merged=true;cuts[16].gone=true;cuts[17].gone=true;ch.push(15,16,17);
+        return {ch:[15],diff:'2 cuts removed — one unbroken 5.6s shot',why:'your word beats the beat grid; the out-cut lands on the synth'};
+      }
+    },
+    {
+      label:'"make the climax a close-up"',
+      apply(){
+        cuts[19].hero=false;cuts[24].hero=true;cuts[24].fx=false;
+        return {ch:[19,24],diff:'1/124 cuts — the climax only',why:'hero climax (P11); heroes play clean (P33)'};
+      }
+    },
+    {
+      label:'"4 cuts on 4 syllables"',
+      apply(){
+        const ch=[11,12,13,14];
+        ch.forEach(i=>{cuts[i].grade='mono2';cuts[i].fx=false});
+        return {ch,diff:'word-sync: mi·ris·man·da — cuts on the vocal',why:'cuts on syllables, first one longest — your cut grid'};
+      }
+    },
+    {
+      label:'↺ reset',
+      apply(){
+        cuts=baseCuts();
+        return {ch:[],diff:'back to the plan',why:'same ledger = the identical video, every time (determinism)'};
+      }
+    }
+  ];
+
+  PROMPTS.forEach(p=>{
+    const b=document.createElement('button');
+    b.className='prompt';b.textContent=p.label;
+    b.onclick=()=>{
+      document.querySelectorAll('.prompt').forEach(x=>x.classList.remove('active'));
+      b.classList.add('active');
+      const r=p.apply();
+      render();
+      setTimeout(()=>flashChanged(r.ch),30);
+      counter.textContent='124 cuts · changed: '+(r.ch.length? r.ch.length+' targeted':'—');
+      typeConsole([
+        {html:'→ <span class="diff">'+r.diff+'</span>',delay:500},
+        {html:'&nbsp;&nbsp;why: <span class="why">'+r.why+'</span>'}
+      ]);
+    };
+    promptsEl.appendChild(b);
+  });
+
+  cuts=baseCuts();render();
+})();
+
+/* ================= reveal on scroll ================= */
+(function(){
+  const io=new IntersectionObserver(es=>es.forEach(e=>{
+    if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target)}
+  }),{threshold:.12});
+  document.querySelectorAll('.reveal').forEach(el=>io.observe(el));
+})();
+</script>
+</body>
+</html>

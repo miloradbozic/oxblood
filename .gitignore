@@ -14,8 +14,18 @@ audio_*.json
 shot_library.json
 scene_cache.json
 edl*.json
+footage_model.json
+treatment.json
+ledger*.json
+profile.json
+*.pdf
 render_tmp/
 outs/
 
 # stray/scratch
 claude sessions remember.md
+ambient_test.wav
+lyrics_words.json
+
+# Local Netlify folder
+.netlify
