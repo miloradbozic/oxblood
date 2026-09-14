@@ -136,6 +136,8 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--video", default="mansfallwinter.mp4")
     ap.add_argument("--out", default="shot_library.json")
+    ap.add_argument("--scenes", default="scene_cache.json",
+                    help="scene-boundary cache (per-project when --project is used)")
     ap.add_argument("--force", action="store_true")
     args = ap.parse_args()
 
@@ -143,7 +145,7 @@ def main():
         print(f"[video] {args.out} exists; use --force to recompute. Skipping.")
         return
 
-    scenes, fps = get_scenes(args.video, force=args.force)
+    scenes, fps = get_scenes(args.video, cache=args.scenes, force=args.force)
 
     face_detector = load_face_detector()
 

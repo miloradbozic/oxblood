@@ -55,7 +55,8 @@ crash. Taste/quality tuning is v1+; don't over-engineer v0.
    is already the interesting part to validate.
 
 ## Explicit non-goals for v0
-- No UI, no config file — CLI flags only (`--song`, `--video`, `--out`).
+- No UI, no config file — CLI flags only (`--song`, `--video`, `--out`,
+  `--project`).
 - No CLIP/semantic matching, no style presets, no color grading.
 - No handling for songs/videos other than the two test assets — don't
   generalize prematurely, get this pair working first.
@@ -68,6 +69,13 @@ macOS later) — don't take any OS-specific dependency.
 ## Working style
 - Cache expensive steps (download, scene-detection, audio analysis) to disk
   as JSON/files so re-runs during iteration are fast.
+- One song per project: `--project NAME` (on `oxblood.py` and `reinvent.py`)
+  puts every artefact in `projects/NAME/` instead of the repo root, so a
+  second song can't overwrite the first one's caches, EDL or render. The
+  folder also carries a `project.json` naming its song + video; if either
+  changes under the same project name, only that asset's analysis is
+  recomputed and the run says so. Without `--project` everything still lands
+  in the root, as before.
 - After each stage works, actually inspect the output before moving to the
   next stage — e.g. print the shot count and a few sample shots after stage
   3, don't just trust it silently produced something reasonable.
